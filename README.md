@@ -1,6 +1,6 @@
 # Explanimo
 
-Turns an idea into a narrated, animated explainer video. [PROGRESS.md](PROGRESS.md) shows what is done and what comes next.
+Turns an idea into a narrated, animated explainer video. [PROGRESS.md](PROGRESS.md) shows what is done and what comes next, and [docs](docs/README.md) holds the requirements and the design.
 
 | Command | What it does |
 | --- | --- |
@@ -19,5 +19,8 @@ apps/worker       Trigger.dev tasks and the Kokoro voice script
 packages/motion   Remotion scenes, parts library, captions
 packages/shared   Shared definitions, database and file access
 packages/services One file each for Gemini, Google sign-in, Instagram
+docs              Requirements, system design, API and database design
 tests             Full-flow browser tests
 ```
+
+Work goes to the `dev` branch first and is then merged into `main`. The rules are in [CLAUDE.md](CLAUDE.md).
