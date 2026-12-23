@@ -2,7 +2,7 @@
 
 This is the one report for the whole project. It is updated at the end of every step.
 
-**Last updated:** 23 December 2026
+**Last updated:** 24 December 2026
 **Now:** every screen can be opened and clicked through with sample data. Micky looks at it next.
 
 ## Done
@@ -65,5 +65,6 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **24 December 2026:** Code pushed to [GitHub](https://github.com/mk21mahto/explanimo). Micky made the repository public, so nothing private may be committed.
 - **23 December 2026:** Every screen built with sample data, because that is what Micky meant by scaffold.
 - **23 December 2026:** Scaffold created. TypeScript stays on version 6 for now, because Next.js's lint package does not support version 7 yet.
