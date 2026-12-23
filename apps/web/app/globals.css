@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-dm-sans), sans-serif;
+  --font-display: var(--font-hanken), sans-serif;
+  --color-canvas: #e9ebee;
+  --color-field: #f5f6f8;
+  --color-line: #e8eaed;
+  --color-ink: #1f222b;
+  --color-muted: #59606d;
+  --color-brand: #163868;
+  --shadow-panel: 0 8px 30px rgb(31 34 43 / 0.06);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink text-sm antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display font-medium tracking-tight;
+  }
+  button:not(:disabled), select, summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(31 34 43 / 0.2);
+  }
+}

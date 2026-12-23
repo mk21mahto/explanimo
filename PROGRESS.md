@@ -3,7 +3,7 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 23 December 2026
-**Now:** the scaffold is finished. The next step waits for Micky's choice.
+**Now:** every screen can be opened and clicked through with sample data. Micky looks at it next.
 
 ## Done
 
@@ -13,8 +13,9 @@ This is the one report for the whole project. It is updated at the end of every 
 | Two sample videos | Compound interest, and why the sky is blue. Made with a test pipeline, which is not in this folder yet |
 | System design | [Approved](https://claude.ai/artifact/Rb8GHydFvjUmYgT2tEUe4a) |
 | API and database design | [Written](https://claude.ai/artifact/D3GLL71jQJLkuNCXZmjVEX) |
-| 20 screens in the Studio look | Approved by Micky. Not built yet |
-| Scaffold | This folder: a Next.js app with one placeholder page, and the folders for the later parts |
+| 20 screens in the Studio look | Approved by Micky |
+| Scaffold | This folder: the app, the key list and the folders for the later parts |
+| Full layout with sample data | All 8 screens and their 12 other versions. The list is at http://localhost:3000/screens |
 
 ## Next
 
@@ -22,7 +23,7 @@ The order below comes from the system design. It is a proposal until Micky confi
 
 | Step | What is built | Finished when | State |
 | --- | --- | --- | --- |
-| 0. Scaffold | App skeleton, key list, this report | It builds and its tests pass | Done |
+| 0. Scaffold and layout | App skeleton, key list, this report, every screen with sample data | Micky can click through the whole app | Built, waiting for Micky's look |
 | 1. Worker and drawing test | The sample pipeline on Trigger.dev, with Gemini planning the drawings | Three new topics look good, and the cost per video is known | Not started |
 | 2. Foundation | Google sign-in, dashboard, saving | Work survives closing the browser | Not started |
 | 3. Storyboard | Idea chat, storyboard, editing | An idea becomes an approved storyboard | Not started |
@@ -31,8 +32,16 @@ The order below comes from the system design. It is a proposal until Micky confi
 | 6. Instagram | Connect, and post now | An approved video appears on Instagram once | Not started |
 | 7. Final checks | Every test in the requirements | All tests pass | Not started |
 
+## What is still pretend
+
+- Nothing is saved. Reloading the page brings the sample data back.
+- Sign-in lets everyone through, and posting sends nothing to Instagram.
+- AI answers, video progress and usage numbers are samples. There is no sound and no video file yet.
+- The photos are cut out of the approved pictures, so they look a little soft. Sharper ones are needed before release.
+
 ## Waiting for Micky
 
+- Do the screens look and feel right?
 - Create the GitHub repository now, or later?
 - Is step 1 the right next step?
 
@@ -56,4 +65,5 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **23 December 2026:** Every screen built with sample data, because that is what Micky meant by scaffold.
 - **23 December 2026:** Scaffold created. TypeScript stays on version 6 for now, because Next.js's lint package does not support version 7 yet.

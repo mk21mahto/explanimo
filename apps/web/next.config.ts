@@ -11,6 +11,8 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const nextConfig: NextConfig = {
   turbopack: { root },
+  // Keeps the development badge away from the account mark.
+  devIndicators: { position: "bottom-right" },
 };
 
 export default nextConfig;
