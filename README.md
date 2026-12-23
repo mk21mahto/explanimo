@@ -1,0 +1,23 @@
+# Explanimo
+
+Turns an idea into a narrated, animated explainer video. [PROGRESS.md](PROGRESS.md) shows what is done and what comes next.
+
+| Command | What it does |
+| --- | --- |
+| `npm install` | Installs everything (Node 24 or newer) |
+| `npm run dev` | Opens the app at http://localhost:3000 |
+| `npm run check:keys` | Shows which keys are filled in, never their values |
+| `npm test` | Runs the tests |
+| `npm run typecheck` | Checks the types |
+| `npm run build` | Builds the app for release |
+
+Keys go in `.env.local`, in this folder. Copy `.env.local.example` to start. Git ignores `.env.local`.
+
+```
+apps/web          Next.js: screens and API routes
+apps/worker       Trigger.dev tasks and the Kokoro voice script
+packages/motion   Remotion scenes, parts library, captions
+packages/shared   Shared definitions, database and file access
+packages/services One file each for Gemini, Google sign-in, Instagram
+tests             Full-flow browser tests
+```

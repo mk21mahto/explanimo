@@ -1,0 +1,21 @@
+# Secrets: only the example file is ever saved in git
+.env
+.env.*
+!.env.local.example
+
+# Installed packages and build output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.trigger/
+__pycache__/
+.venv/
+
+# System files and logs
+.DS_Store
+*.log

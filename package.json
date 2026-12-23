@@ -1,0 +1,20 @@
+{
+  "name": "explanimo",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @explanimo/web",
+    "build": "npm run build -w @explanimo/web",
+    "start": "npm run start -w @explanimo/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "check:keys": "node --env-file-if-exists=.env.local scripts/check-keys.mts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
