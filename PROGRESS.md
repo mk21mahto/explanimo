@@ -3,19 +3,22 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 24 December 2026
-**Now:** every screen can be opened and clicked through with sample data. Micky looks at it next.
+**Now:** the screens and the design documents are on GitHub. The next step needs three keys from Micky.
 
 ## Done
 
 | What | Result |
 | --- | --- |
-| Product requirements | [Approved](https://claude.ai/artifact/EqesCjVDHJZyKRSi4jTpaa) |
+| Product requirements | [Approved](docs/product-requirements.md) |
 | Two sample videos | Compound interest, and why the sky is blue. Made with a test pipeline, which is not in this folder yet |
-| System design | [Approved](https://claude.ai/artifact/Rb8GHydFvjUmYgT2tEUe4a) |
-| API and database design | [Written](https://claude.ai/artifact/D3GLL71jQJLkuNCXZmjVEX) |
+| System design | [Approved](docs/system-design.md) |
+| API and database design | [Written](docs/api-and-database-design.md) |
 | 20 screens in the Studio look | Approved by Micky |
 | Scaffold | This folder: the app, the key list and the folders for the later parts |
 | Full layout with sample data | All 8 screens and their 12 other versions. The list is at http://localhost:3000/screens |
+| GitHub repository | [mk21mahto/explanimo](https://github.com/mk21mahto/explanimo), public |
+| Design documents in the repository | [Three documents with eight diagrams](docs/README.md) |
+| Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
 
 ## Next
 
@@ -41,9 +44,9 @@ The order below comes from the system design. It is a proposal until Micky confi
 
 ## Waiting for Micky
 
-- Do the screens look and feel right?
-- Create the GitHub repository now, or later?
+- The three keys for step 1 in `.env.local`, listed below.
 - Is step 1 the right next step?
+- Any changes to the screens? The first answer was "looks much better".
 
 ## Keys
 
@@ -65,6 +68,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **24 December 2026:** The three design documents and their diagrams were added to `docs`. This was the first work to go through the new `dev` branch.
 - **24 December 2026:** Code pushed to [GitHub](https://github.com/mk21mahto/explanimo). Micky made the repository public, so nothing private may be committed.
 - **23 December 2026:** Every screen built with sample data, because that is what Micky meant by scaffold.
 - **23 December 2026:** Scaffold created. TypeScript stays on version 6 for now, because Next.js's lint package does not support version 7 yet.
