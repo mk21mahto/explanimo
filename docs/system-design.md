@@ -10,7 +10,7 @@ The whole product is written in TypeScript, except the voice step, which is Pyth
 
 | Layer | Technology | What it does | Why this one |
 | --- | --- | --- | --- |
-| **Frontend** | Next.js 16 with React 19 | All screens, designed for the computer in V1 | Frontend and API live in one project, and Vercel hosts it free |
+| **Frontend** | Next.js 16 with React 19 | All screens, for phones, tablets and computers | Frontend and API live in one project, and Vercel hosts it free |
 | Frontend styling | Tailwind CSS 4, Lucide icons | The clean, minimal look | Free, and quick to keep consistent |
 | Frontend data | TanStack Query | Loads data, shows progress, handles autosave | Retries and refreshes without custom code |
 | Frontend preview | Remotion Player | Plays scenes in the browser before rendering | Uses the same scene code as the final video |
@@ -97,7 +97,7 @@ This is one scene as it is stored. Each movement names the spoken phrase that st
 
 The frontend is one Next.js app. Pages load on the server, so the dashboard appears quickly, and the editing parts run in the browser.
 
-V1 is designed for computer screens only. Phone layouts come later. Finished and failed videos are shown only inside the app, as a mark on the video and at the top of the dashboard. There are no emails.
+Every screen works on phones, tablets and computers. Below a width of 1024 pixels, the side menu becomes a top bar and the columns stack. Finished and failed videos are shown only inside the app, as a mark on the video and at the top of the dashboard. There are no emails.
 
 | Address | Screen | Main parts |
 | --- | --- | --- |
@@ -363,7 +363,7 @@ Micky decided these points on 23 December 2026, after the requirements were appr
 - **Visuals.** The “labelled diagram” template becomes the flexible drawing scene, tested on three new topics first.
 - **Posting.** V1 has “Post now” only. Scheduled posts come later.
 - **File storage.** Vercel Blob replaces Cloudflare R2 for now.
-- **Screens.** V1 is for computers. Phone layouts come later.
+- **Screens.** V1 works on phones too. It was limited to computers at first, and Micky added phones on 24 December 2026.
 - **Alerts.** They appear only inside the app.
 - **AI model.** Google has [replaced Gemini 3.5 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash), so the app uses 3.8 Flash. The model name stays a setting.
 

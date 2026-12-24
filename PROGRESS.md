@@ -3,7 +3,7 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 24 December 2026
-**Now:** the screens and the design documents are on GitHub. The next step needs three keys from Micky.
+**Now:** every screen works on phones, tablets and computers. The next step needs three keys from Micky.
 
 ## Done
 
@@ -16,6 +16,7 @@ This is the one report for the whole project. It is updated at the end of every 
 | 20 screens in the Studio look | Approved by Micky |
 | Scaffold | This folder: the app, the key list and the folders for the later parts |
 | Full layout with sample data | All 8 screens and their 12 other versions. The list is at http://localhost:3000/screens |
+| Phone and tablet layout | All 20 screens fit phones from 320 pixels wide, tablets and computers. Checked in Chrome, not yet on a real iPhone |
 | GitHub repository | [mk21mahto/explanimo](https://github.com/mk21mahto/explanimo), public |
 | Design documents in the repository | [Three documents with eight diagrams](docs/README.md) |
 | Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
@@ -46,7 +47,7 @@ The order below comes from the system design. It is a proposal until Micky confi
 
 - The three keys for step 1 in `.env.local`, listed below.
 - Is step 1 the right next step?
-- Any changes to the screens? The first answer was "looks much better".
+- Do the screens look right on your own phone?
 
 ## Keys
 
@@ -68,6 +69,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **24 December 2026:** Every screen now works on phones, because Micky asked for it. Before this, V1 was planned for computers only, so the design documents were updated too.
 - **24 December 2026:** The three design documents and their diagrams were added to `docs`. This was the first work to go through the new `dev` branch.
 - **24 December 2026:** Code pushed to [GitHub](https://github.com/mk21mahto/explanimo). Micky made the repository public, so nothing private may be committed.
 - **23 December 2026:** Every screen built with sample data, because that is what Micky meant by scaffold.

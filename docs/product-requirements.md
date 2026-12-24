@@ -19,7 +19,7 @@ Explanimo V1 is a personal tool that turns an idea into a narrated, motion-anima
 
 Videos are educational, vertical (9:16) and 30, 60 or 90 seconds long. The app has no credits or usage limits, although the AI services it uses still have their own limits and charges.
 
-Micky approved these features and the tools below on 23 December 2026. “Account” means one account for one person, and only Micky’s is active in V1. Later that day Micky moved scheduled posts out of V1, chose Google sign-in, flexible drawings without AI-generated pictures, and Vercel storage, and limited V1 to computer screens.
+Micky approved these features and the tools below on 23 December 2026. “Account” means one account for one person, and only Micky’s is active in V1. Later that day Micky moved scheduled posts out of V1, chose Google sign-in, flexible drawings without AI-generated pictures, and Vercel storage, and limited V1 to computer screens. On 24 December 2026 Micky added phone screens to V1.
 
 **Audience:** the first users are creators and educators who post educational content on Instagram. V1 is tested by Micky alone, before it is opened to others.
 
@@ -90,7 +90,7 @@ Each video has one status at a time. A retry continues from the step that failed
 | Publish | Preview, caption, hashtags, cover and the Instagram account | Post now |
 | Settings | Instagram connection, default voice and length, usage of each service, bin | Connect Instagram |
 
-Every screen also needs a loading state, an empty state and an error state. V1 is used on a computer only, so there is no phone layout. Micky will make the screens in Google Stitch.
+Every screen also needs a loading state, an empty state and an error state. Every screen works on phones, tablets and computers. Micky will make the screens in Google Stitch.
 
 ## Requirements and edge cases by feature
 
@@ -481,7 +481,6 @@ The app warns at 80% of any monthly limit it can measure. Nothing is upgraded or
 **Later, with no date set:**
 
 - Scheduled posts
-- Phone and tablet screens
 - Alerts outside the app, such as email
 - AI-generated pictures inside videos
 - Full AI video clips, avatars and voice cloning
@@ -510,6 +509,7 @@ These are proposed targets, to be adjusted after the first sample videos.
 - [ ] Make a 30, a 60 and a 90-second video from start to finish.
 - [ ] Make videos from a topic, from pasted notes and from an AI idea.
 - [ ] Use every template and several drawings at least once, and check that the videos are readable on a phone.
+- [ ] Go from an idea to a finished post on a real phone.
 - [ ] Change one scene and confirm that the others stay the same. Then undo it.
 - [ ] Close the browser during every creation step and confirm that work continues.
 - [ ] Make each service fail on purpose and check the message and the retry.
