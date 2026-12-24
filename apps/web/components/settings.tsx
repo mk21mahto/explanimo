@@ -7,8 +7,8 @@ import { Bar, Button, ButtonLink, LengthPicker, PlayVoice } from "./ui";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex border-t border-line py-8">
-      <h2 className="w-[258px] shrink-0 text-base">{title}</h2>
+    <section className="border-t border-line py-6 sm:flex lg:py-8">
+      <h2 className="shrink-0 text-base max-sm:mb-4 sm:w-40 lg:w-[258px]">{title}</h2>
       <div className="min-w-0 flex-1">{children}</div>
     </section>
   );
@@ -17,7 +17,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Usage({ text, value, children }: { text: string; value: number; children?: ReactNode }) {
   return (
     <div className="mt-6">
-      <div className="mb-2 flex justify-between">{text}{children}</div>
+      <div className="mb-2 flex items-center justify-between gap-4">{text}{children}</div>
       <Bar value={value} label={text} />
     </div>
   );
@@ -33,12 +33,12 @@ export function Settings({ show }: { show?: string | string[] }) {
 
   return (
     <div className="max-w-[745px]">
-      <h1 className="mb-10 text-[42px] leading-tight">Settings</h1>
+      <h1 className="mb-6 text-[32px] lg:text-[42px] leading-tight lg:mb-10">Settings</h1>
 
       <Section title="Instagram">
         {connected ? (
           <div className="flex items-center gap-3.5">
-            <span className="grid size-9 place-items-center rounded-full border border-line bg-field text-xs font-medium text-brand">EV</span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-field text-xs font-medium text-brand">EV</span>
             <div>{instagramName}<p className="text-[13px] text-muted">Connected, business account</p></div>
             <Button look="link" className="ml-auto !text-muted" onClick={() => { studio.setConnected(false); setConnectedHere(false); }}>Disconnect</Button>
           </div>
@@ -52,7 +52,7 @@ export function Settings({ show }: { show?: string | string[] }) {
       </Section>
 
       <Section title="New videos">
-        <div className="flex items-center justify-between">Length <LengthPicker value={length} onChange={setLength} unit=" seconds" /></div>
+        <div className="flex items-center justify-between gap-x-4 gap-y-2 max-sm:flex-wrap max-sm:*:w-full">Length <LengthPicker value={length} onChange={setLength} unit=" seconds" /></div>
         <div className="mt-5 flex items-center justify-between">Voice <span className="flex items-center gap-3.5">Heart <PlayVoice /></span></div>
       </Section>
 
@@ -65,9 +65,9 @@ export function Settings({ show }: { show?: string | string[] }) {
             setWords([...words, [String(form.get("word")).trim(), String(form.get("say")).trim()]]);
             setAdding(false);
           }}>
-            <input name="word" required autoFocus pattern=".*\S.*" aria-label="Word" placeholder="Word" className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-field px-3" />
-            <input name="say" required pattern=".*\S.*" aria-label="How to say it" placeholder="How to say it" className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-field px-3" />
-            <Button type="submit" small className="!h-9">Add</Button>
+            <input name="word" required autoFocus pattern=".*\S.*" aria-label="Word" placeholder="Word" className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-field px-3 lg:h-9" />
+            <input name="say" required pattern=".*\S.*" aria-label="How to say it" placeholder="How to say it" className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-field px-3 lg:h-9" />
+            <Button type="submit" small className="!h-11 lg:!h-9">Add</Button>
           </form>
         ) : <Button look="link" className="mt-1" onClick={() => setAdding(true)}>Add a word</Button>}
       </Section>
@@ -85,7 +85,7 @@ export function Settings({ show }: { show?: string | string[] }) {
         {studio.bin.length === 0 && <p className="text-muted">The bin is empty.</p>}
         <ul>
           {studio.bin.map((item) => (
-            <li key={item.id} className="mb-3 flex justify-between border-b border-line pb-2 last:mb-0 last:border-0 last:pb-0">
+            <li key={item.id} className="mb-3 flex items-center justify-between gap-4 border-b border-line pb-2 last:mb-0 last:border-0 last:pb-0">
               {item.title}, {item.daysLeft} days left
               <Button look="link" onClick={() => { studio.restore(item); studio.notify(`${item.title} is back in your videos.`); }}>Restore</Button>
             </li>
@@ -94,7 +94,7 @@ export function Settings({ show }: { show?: string | string[] }) {
       </Section>
 
       <Section title="Account">
-        <div className="flex justify-between">you@example.com <ButtonLink look="link" className="!text-muted" href="/login">Sign out</ButtonLink></div>
+        <div className="flex items-center justify-between gap-4">you@example.com <ButtonLink look="link" className="!text-muted" href="/login">Sign out</ButtonLink></div>
       </Section>
     </div>
   );

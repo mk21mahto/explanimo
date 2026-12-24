@@ -32,26 +32,26 @@ export function Dashboard({ show }: { show?: string | string[] }) {
 
   return (
     <>
-      <h1 className="text-[42px] leading-tight">What do you want to explain?</h1>
+      <h1 className="text-[32px] lg:text-[42px] leading-tight">What do you want to explain?</h1>
       <form className="mt-4 flex w-full max-w-[580px] rounded-lg border border-line bg-field p-1 focus-within:border-brand"
         onSubmit={(event) => {
           event.preventDefault();
           router.push(`/videos/new/idea${topic.trim() ? `?topic=${encodeURIComponent(topic.trim())}` : ""}`);
         }}>
         <input value={topic} onChange={(event) => setTopic(event.target.value)} aria-label="Topic or question"
-          placeholder="Type a topic or question" className="min-w-0 flex-1 bg-transparent px-7 outline-none placeholder:text-muted" />
+          placeholder="Type a topic or question" className="min-w-0 flex-1 bg-transparent px-3 sm:px-7 outline-none placeholder:text-muted" />
         <Button type="submit" small>New video</Button>
       </form>
 
       {notice && (
-        <p className="mt-6 flex items-center gap-3 text-[13px] text-muted">
+        <p className="mt-6 flex items-center gap-3 text-[13px] max-lg:[&>a]:py-2.5 text-muted">
           <Dot />
           {notice.title} {failed ? "could not be posted" : "is ready for your approval"}
           <Link href={videoLink(notice)} className="font-medium text-brand hover:underline">{failed ? "Fix it" : "Review"}</Link>
         </p>
       )}
 
-      <hr className="mb-4 mt-10 border-line" />
+      <hr className="mb-4 mt-6 lg:mt-10 border-line" />
 
       {videos.length === 0 ? (
         <>
@@ -60,23 +60,23 @@ export function Dashboard({ show }: { show?: string | string[] }) {
         </>
       ) : (
         <>
-          <div className="flex items-center gap-3.5">
+          <div className="flex flex-wrap items-center gap-3.5">
             <h2 className="mr-auto text-[17px]">Your videos</h2>
-            <label className="flex h-9 w-52 items-center gap-4 rounded-lg border border-line bg-field px-4 focus-within:border-brand">
+            <label className="flex h-11 w-52 items-center gap-4 max-sm:order-1 max-sm:w-full lg:h-9 rounded-lg border border-line bg-field px-4 focus-within:border-brand">
               <Search size={14} aria-hidden />
               <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search videos" placeholder="Search videos"
                 className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted" />
             </label>
             <div className="relative">
               <select value={status} onChange={(event) => setStatus(event.target.value as Status | "all")} aria-label="Status"
-                className="h-9 appearance-none rounded-lg border border-line bg-field pl-4 pr-9 text-[13px]">
+                className="h-11 appearance-none lg:h-9 rounded-lg border border-line bg-field pl-4 pr-9 text-[13px]">
                 <option value="all">All statuses</option>
                 {Object.entries(statusNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
               </select>
-              <ChevronDown size={14} aria-hidden className="pointer-events-none absolute right-3.5 top-[11px]" />
+              <ChevronDown size={14} aria-hidden className="pointer-events-none absolute right-3.5 top-[15px] lg:top-[11px]" />
             </div>
           </div>
-          <ul className="mt-5 grid grid-cols-2 gap-7">
+          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:gap-7">
             {found.map((video) => <VideoCard key={video.id} video={video} onDelete={() => setDeleting(video)} />)}
           </ul>
           {found.length === 0 && <p className="mt-3 text-muted">No videos match. Try another word or status.</p>}
@@ -104,11 +104,11 @@ function VideoCard({ video, onDelete }: { video: Video; onDelete: () => void }) 
       <Link href={videoLink(video)} className="block overflow-hidden rounded-[9px]">
         <div className="grid aspect-[407/184] place-items-center overflow-hidden bg-field">
           {video.picture
-            ? <Image src={video.picture} alt="" sizes="50vw" loading="eager" className="size-full object-cover" />
+            ? <Image src={video.picture} alt="" sizes="(width < 40rem) 100vw, 50vw" loading="eager" className="size-full object-cover" />
             : <SceneArt art={video.scenes[0]?.art ?? "blank"} className="h-3/4" />}
         </div>
-        <div className="flex min-h-12 items-center gap-3 px-[18px] py-2 text-[13px] text-muted">
-          <h3 className="mr-auto text-[15px] text-ink">{video.title}</h3>
+        <div className="flex min-h-12 items-center gap-3 px-[18px] py-2 max-lg:flex-wrap max-lg:gap-y-1 max-lg:py-3 text-[13px] text-muted">
+          <h3 className="mr-auto text-[15px] text-ink max-lg:w-full">{video.title}</h3>
           <span>{clock(totalSeconds(video.scenes))}</span>
           <span className="flex items-center gap-1.5 whitespace-nowrap font-medium text-ink/80">
             <Dot on={video.status === "storyboard" || video.status === "needs_attention"} />

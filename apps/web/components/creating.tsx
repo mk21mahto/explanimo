@@ -36,12 +36,12 @@ export function Creating({ id, show }: { id: string; show?: string | string[] })
   return (
     <>
       <VideoHeader video={{ ...video, status: "creating" }} step="Video" />
-      <div className="m-auto flex w-full max-w-[664px] gap-14 py-10">
+      <div className="m-auto flex w-full max-w-[664px] flex-col gap-8 py-6 sm:flex-row lg:gap-14 lg:py-10">
         {failed !== undefined
-          ? <div className="grid aspect-[9/16] w-[220px] shrink-0 place-items-center self-start rounded-[10px] border border-line bg-field text-muted">Scene {failed + 1} is missing</div>
-          : current && <SceneFrame scene={current} className="w-[220px] shrink-0 self-start" />}
+          ? <div className="grid aspect-[9/16] w-[160px] shrink-0 place-items-center self-center sm:w-[220px] sm:self-start rounded-[10px] border border-line bg-field text-muted">Scene {failed + 1} is missing</div>
+          : current && <SceneFrame scene={current} className="w-[160px] shrink-0 self-center sm:w-[220px] sm:self-start" />}
         <div className="min-w-0 flex-1">
-          <h2 className="text-[42px] leading-[1.15]">{failed === undefined ? "Creating your video" : `Scene ${failed + 1} needs your help`}</h2>
+          <h2 className="text-[32px] lg:text-[42px] leading-[1.15]">{failed === undefined ? "Creating your video" : `Scene ${failed + 1} needs your help`}</h2>
           <p className="mt-2 text-muted">
             {failed === undefined ? "You can close this page. We keep working." : `We tried 3 times. Your other ${scenes.length - 1} scenes are finished and saved.`}
           </p>
@@ -59,7 +59,7 @@ export function Creating({ id, show }: { id: string; show?: string | string[] })
               );
             })}
           </ol>
-          <div className="mt-8 flex items-center gap-7">
+          <div className="mt-8 flex items-center gap-x-7 gap-y-2 max-lg:flex-wrap">
             {failed === undefined ? (
               <Button look="quiet" onClick={() => { update(video.id, { status: "storyboard" }); router.push(`/videos/${video.id}/storyboard`); }}>Cancel</Button>
             ) : (

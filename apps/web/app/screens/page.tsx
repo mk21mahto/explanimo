@@ -15,14 +15,14 @@ const groups: [string, [string, string][]][] = [
 /** A list of every approved screen, for looking at them one by one. Removed before release. */
 export default function ScreensPage() {
   return (
-    <main className="mx-auto my-[18px] max-w-[760px] rounded-2xl bg-white px-[42px] py-10 shadow-panel">
-      <h1 className="text-[42px] leading-tight">All 20 screens</h1>
+    <main className="mx-3 my-3 max-w-[760px] rounded-2xl bg-white px-4 py-6 md:mx-auto md:my-[18px] md:px-[42px] md:py-10 shadow-panel">
+      <h1 className="text-[32px] lg:text-[42px] leading-tight">All 20 screens</h1>
       <p className="mb-8 mt-2 text-muted">Everything here uses sample data.</p>
       {groups.map(([name, links]) => (
-        <section key={name} className="flex border-t border-line py-4">
+        <section key={name} className="border-t border-line py-4 sm:flex">
           <h2 className="w-44 shrink-0 text-base">{name}</h2>
-          <ul className="flex flex-wrap gap-x-7 gap-y-2">
-            {links.map(([label, href]) => <li key={href}><Link href={href} className="font-medium text-brand hover:underline">{label}</Link></li>)}
+          <ul className="flex flex-wrap gap-x-7 gap-y-2 max-sm:mt-1">
+            {links.map(([label, href]) => <li key={href}><Link href={href} className="inline-block font-medium text-brand hover:underline max-lg:py-2">{label}</Link></li>)}
           </ul>
         </section>
       ))}

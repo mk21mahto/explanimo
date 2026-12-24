@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { Scene } from "@/lib/sample-data";
 import { useStudio, useVideo } from "@/lib/studio";
-import { totalSeconds } from "@/lib/video";
+import { newId, totalSeconds } from "@/lib/video";
 import { ChatBox } from "./chat-box";
 import { SceneArt } from "./scene-frame";
 import { Button, Dialog, Dot, Menu } from "./ui";
@@ -59,40 +59,40 @@ export function Storyboard({ id, show }: { id: string; show?: string | string[] 
         <Button look="quiet" disabled={!history.length} className="disabled:opacity-40" onClick={undo}>Undo</Button>
       </VideoHeader>
 
-      <div className="mt-10 flex gap-10">
+      <div className="mt-6 flex flex-col gap-8 lg:mt-10 lg:flex-row lg:gap-10">
         <div className="min-w-0 flex-1">
           <ol className="flex flex-col gap-5">
             {scenes.map((scene, i) => (
               <li key={scene.id} onDragOver={(event) => dragged !== undefined && event.preventDefault()}
                 onDrop={() => { if (dragged !== undefined && dragged !== i) move(dragged, i); setDragged(undefined); }}
-                className={`flex gap-5 rounded-lg border border-line p-5 ${dragged === i ? "opacity-50" : ""}`}>
+                className={`flex gap-5 rounded-lg border border-line p-5 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3.5 max-sm:gap-y-2 max-sm:p-3.5 ${dragged === i ? "opacity-50" : ""}`}>
                 <div draggable onDragStart={() => setDragged(i)} onDragEnd={() => setDragged(undefined)} title="Drag to move"
-                  className="flex w-5 shrink-0 cursor-grab flex-col items-center gap-1.5 text-[13px]">
+                  className="flex w-5 shrink-0 cursor-grab flex-col max-sm:hidden items-center gap-1.5 text-[13px]">
                   <GripVertical size={14} aria-hidden className="text-muted" />{i + 1}
                 </div>
-                <div className="flex h-[136px] w-[78px] shrink-0 flex-col items-center justify-between rounded-md border border-line bg-field pb-2.5 pt-9">
+                <div className="flex h-[136px] w-[78px] shrink-0 flex-col items-center justify-between rounded-md border border-line bg-field pb-2.5 pt-9 max-sm:row-span-2">
                   <SceneArt art={scene.art} className="w-14" tiny />
                   <span aria-hidden className="flex w-full flex-col items-center gap-1">
                     <span className="h-[3px] w-11 rounded bg-slate-500" /><span className="h-[3px] w-8 rounded bg-brand" />
                   </span>
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col text-[13px]">
-                  <div className="flex items-center gap-3 text-muted">
-                    <p className="mr-auto">On-screen: <strong className="font-medium text-ink">{scene.title}</strong></p>
-                    {scene.seconds} s
-                    <Menu label={`Options for scene ${i + 1}`} className="hover:bg-field" items={[
+                <div className="flex min-w-0 flex-1 flex-col text-[13px] max-sm:contents">
+                  <div className="flex items-center gap-3 text-[13px] text-muted max-sm:items-start">
+                    <p className="mr-auto max-sm:pt-2.5"><span className="sm:hidden">{i + 1}. </span><span className="max-sm:hidden">On-screen: </span><strong className="font-medium text-ink">{scene.title}</strong></p>
+                    <span className="whitespace-nowrap max-sm:leading-10">{scene.seconds} s</span>
+                    <Menu label={`Options for scene ${i + 1}`} className="hover:bg-field max-sm:-mr-2" items={[
                       ...(i > 0 ? [{ name: "Move up", run: () => move(i, i - 1) }] : []),
                       ...(i < scenes.length - 1 ? [{ name: "Move down", run: () => move(i, i + 1) }] : []),
-                      { name: "Duplicate", run: () => save(scenes.toSpliced(i + 1, 0, { ...scene, id: crypto.randomUUID() })) },
+                      { name: "Duplicate", run: () => save(scenes.toSpliced(i + 1, 0, { ...scene, id: newId() })) },
                       ...(scenes.length > 1 ? [{ name: "Delete", run: () => save(scenes.toSpliced(i, 1)) }] : []),
                     ]} />
                   </div>
                   <textarea id={`narration-${scene.id}`} rows={2} value={scene.narration} aria-label={`Narration of scene ${i + 1}`}
                     onChange={(event) => change(scene.id, { narration: event.target.value }, scene.id)}
-                    className="-mx-2 mt-1 resize-none rounded-md px-2 py-1.5 text-sm leading-relaxed outline-none field-sizing-content hover:bg-field focus:bg-field" />
-                  <p className="mt-auto pt-2 text-muted">Moves: {scene.moves}</p>
+                    className="-mx-2 mt-1 resize-none max-sm:order-1 max-sm:col-span-2 max-sm:mx-0 max-sm:bg-field max-lg:!text-[16px] rounded-md px-2 py-1.5 text-sm leading-relaxed outline-none field-sizing-content hover:bg-field focus:bg-field" />
+                  <p className="mt-auto pt-2 text-[13px] text-muted">Moves: {scene.moves}</p>
                   {scene.claimOpen && (
-                    <div className="mt-3 flex items-center gap-4 border-t border-line pt-3">
+                    <div className="mt-3 flex items-center gap-4 border-t border-line pt-3 text-[13px] max-sm:order-2 max-sm:col-span-2 max-sm:mt-1 max-sm:flex-wrap max-sm:gap-y-0">
                       <span className="mr-auto flex items-center gap-2"><Dot /> Check this claim</span>
                       <Button look="link" onClick={() => change(scene.id, { claimOpen: false })}>Mark as checked</Button>
                       <Button look="quiet" onClick={() => document.getElementById(`narration-${scene.id}`)?.focus()}>Edit</Button>
@@ -103,30 +103,36 @@ export function Storyboard({ id, show }: { id: string; show?: string | string[] 
             ))}
           </ol>
           <Button look="link" className="mt-6 gap-2 !text-muted" onClick={() => save([...scenes, {
-            id: crypto.randomUUID(), title: "New scene", narration: "", moves: "Not planned yet", seconds: 5, art: "blank",
+            id: newId(), title: "New scene", narration: "", moves: "Not planned yet", seconds: 5, art: "blank",
           }])}>
             <Plus size={14} aria-hidden /> Add scene
           </Button>
         </div>
 
-        <aside className="sticky top-10 flex w-[260px] shrink-0 flex-col self-start border-l border-line pl-7">
-          <h2 className="mb-4 text-base">Change something</h2>
-          <div className="mb-4 flex max-h-72 flex-col gap-3 overflow-y-auto text-[13px]">
-            {chat.map(([request, answer], i) => (
-              <div key={i} className="flex flex-col gap-3">
-                <p className="ml-auto rounded-lg bg-field px-3.5 py-2">{request}</p>
-                <p className="rounded-lg border border-line px-3.5 py-2">{answer}</p>
-              </div>
-            ))}
+        <aside className="contents lg:sticky lg:top-10 lg:flex lg:w-[260px] lg:shrink-0 lg:flex-col lg:self-start lg:border-l lg:border-line lg:pl-7">
+          <div className="max-lg:border-t max-lg:border-line max-lg:pt-6">
+            <h2 className="mb-4 text-base">Change something</h2>
+            <div className="mb-4 flex max-h-72 flex-col gap-3 overflow-y-auto text-[13px]">
+              {chat.map(([request, answer], i) => (
+                <div key={i} className="flex flex-col gap-3">
+                  <p className="ml-auto rounded-lg bg-field px-3.5 py-2">{request}</p>
+                  <p className="rounded-lg border border-line px-3.5 py-2">{answer}</p>
+                </div>
+              ))}
           </div>
           <ChatBox placeholder="Tell Explanimo what to change"
             onSend={(text) => setChat([...chat, [text, "AI changes come later. For now, you can edit the text of each scene yourself."]])} />
-          <hr className="my-6 border-line" />
-          <p>{scenes.length} scenes, about {totalSeconds(scenes)} seconds</p>
-          <p className="mb-4 mt-1.5 flex items-center gap-2 text-[13px] text-muted">
-            <Dot on={open.length > 0} /> {open.length ? `${claims} to check` : "All claims checked"}
-          </p>
-          <Button className="w-full" onClick={() => (open.length ? setAsking(true) : createVideo())}>Create video</Button>
+          </div>
+          <hr className="my-6 border-line max-lg:hidden" />
+          <div className="max-sm:!-mb-6 sm:max-lg:!-mb-8 max-lg:rounded-b-2xl max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-4 max-lg:border-t max-lg:border-line max-lg:bg-white max-lg:px-4 max-lg:py-3 sm:max-lg:-mx-8 sm:max-lg:px-8 max-lg:flex max-lg:items-center max-lg:justify-between max-lg:gap-4">
+            <div>
+              <p>{scenes.length} scenes, about {totalSeconds(scenes)} seconds</p>
+              <p className="mt-1 flex lg:mb-4 lg:mt-1.5 items-center gap-2 text-[13px] text-muted">
+                <Dot on={open.length > 0} /> {open.length ? `${claims} to check` : "All claims checked"}
+              </p>
+            </div>
+            <Button className="lg:w-full" onClick={() => (open.length ? setAsking(true) : createVideo())}>Create video</Button>
+          </div>
         </aside>
       </div>
 

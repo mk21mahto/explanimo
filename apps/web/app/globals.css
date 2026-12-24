@@ -12,6 +12,13 @@
   --shadow-panel: 0 8px 30px rgb(31 34 43 / 0.06);
 }
 
+/* Phones zoom in on form fields with smaller text. */
+@media (width < 64rem) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
 @layer base {
   body {
     @apply bg-canvas text-ink text-sm antialiased;
