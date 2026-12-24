@@ -3,6 +3,7 @@
 // Keeps the sample data while the user clicks around. Reloading the page starts again.
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { headphones, sampleBin, sampleVideos, type Video } from "./sample-data";
+import { newId } from "./video";
 
 type BinItem = { id: string; title: string; daysLeft: number; video?: Video };
 
@@ -34,7 +35,7 @@ function useStudioState() {
       );
     },
     duplicate(video: Video) {
-      const copy: Video = { ...video, id: crypto.randomUUID(), title: `${video.title} (copy)`, status: "idea", when: "just now" };
+      const copy: Video = { ...video, id: newId(), title: `${video.title} (copy)`, status: "idea", when: "just now" };
       setVideos((all) => [copy, ...all]);
     },
     moveToBin(video: Video) {
@@ -56,7 +57,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   return (
     <StudioContext value={studio}>
       {children}
-      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center">
+      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex justify-center lg:inset-x-0 lg:bottom-8">
         {studio.message && <p className="rounded-lg bg-ink px-4 py-3 text-white shadow-panel">{studio.message}</p>}
       </div>
     </StudioContext>

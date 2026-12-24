@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import path from "node:path";
 import type { NextConfig } from "next";
 
@@ -11,8 +12,11 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const nextConfig: NextConfig = {
   turbopack: { root },
-  // Keeps the development badge away from the account mark.
-  devIndicators: { position: "bottom-right" },
+  // The development badge would cover buttons on a phone. Errors are still shown.
+  devIndicators: false,
+  // Lets a phone on the same Wi-Fi open the development app at this computer's address.
+  allowedDevOrigins: Object.values(networkInterfaces()).flatMap((list) =>
+    (list ?? []).filter((item) => item.family === "IPv4" && !item.internal).map((item) => item.address)),
 };
 
 export default nextConfig;

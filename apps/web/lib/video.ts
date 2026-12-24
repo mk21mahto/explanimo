@@ -26,3 +26,6 @@ const screens: Record<Status, string> = {
 
 /** Opening a video always leads to the screen that matches its status. */
 export const videoLink = ({ id, status }: Pick<Video, "id" | "status">) => `/videos/${id}/${screens[status]}`;
+
+/** An id for a sample item. crypto.randomUUID is missing when a phone opens the app over plain Wi-Fi. */
+export const newId = () => `new-${Math.random().toString(36).slice(2)}`;

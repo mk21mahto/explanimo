@@ -5,7 +5,7 @@ Turns an idea into a narrated, animated explainer video. [PROGRESS.md](PROGRESS.
 | Command | What it does |
 | --- | --- |
 | `npm install` | Installs everything (Node 24 or newer) |
-| `npm run dev` | Starts the app at http://localhost:3000. Every screen is listed at http://localhost:3000/screens |
+| `npm run dev` | Starts the app at http://localhost:3000. Every screen is listed at http://localhost:3000/screens. A phone on the same Wi-Fi can open the "Network" address that the command prints |
 | `npm run check:keys` | Shows which keys are filled in, never their values |
 | `npm test` | Runs the tests |
 | `npm run typecheck` | Checks the types |
