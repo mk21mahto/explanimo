@@ -54,7 +54,7 @@ Every record also has an `_id`. A question mark after a field name means it can 
 | --- | --- | --- |
 | `_id` | text | Hash of the email, the network address, or both together |
 | `about` | text | Hash of the email or the address, so a password reset can clear its tries |
-| `count` | number | Tries so far. The limits are 5 for one email from one address, 30 for an address and 100 for an email |
+| `count` | number | Tries so far. The limits are 5 for one email from one address, 30 for an address and 100 for an email. Sign-ups have their own count, 30 for an address |
 | `expiresAt` | date | 15 minutes after the first try. MongoDB deletes the record by itself afterwards |
 
 ### videos
@@ -354,7 +354,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 | 422 | `claims_open` | Some claims are unchecked and Micky has not chosen to continue |
 | 422 | `declined` | The AI service refused the topic |
 | 424 | `not_connected` | Instagram is not connected, or needs reconnecting |
-| 429 | `too_many_tries` | Too many wrong passwords. `resetsAt` says until when |
+| 429 | `too_many_tries` | Too many wrong passwords or sign-ups. `resetsAt` says until when |
 | 429 | `service_limit` | A free limit is used up. `service` and `resetsAt` say which and until when |
 | 502 | `service_down` | An outside service is not answering |
 | 500 | `internal` | Our own fault. It is saved in the log |

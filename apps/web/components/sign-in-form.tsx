@@ -15,6 +15,11 @@ function Field({ label, hint, ...props }: ComponentProps<"input"> & { label: str
   );
 }
 
+const fieldProblems: Record<string, string> = {
+  name: "Type your name.",
+  email: "This email does not look right. It should look like name@example.com.",
+};
+
 type Props = { signUp: boolean; next: string; passwordLength: { min: number; max: number } };
 
 export function SignInForm({ signUp, next, passwordLength }: Props) {
@@ -37,7 +42,7 @@ export function SignInForm({ signUp, next, passwordLength }: Props) {
       if (answer.ok) return window.location.assign(next);
       const { error } = await answer.json();
       const until = error.resetsAt && new Date(error.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      setProblem(until ? `Too many tries. You can try again at ${until}.` : error.message);
+      setProblem(until ? `Too many tries. You can try again at ${until}.` : fieldProblems[error.field] ?? error.message);
     } catch {
       setProblem("Explanimo did not answer. Check your connection and try again.");
     }

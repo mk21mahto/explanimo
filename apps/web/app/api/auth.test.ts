@@ -81,7 +81,7 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
   });
 
   test("sign-up needs a name, a real email and a long password", async () => {
-    for (const [change, field] of [[{ name: " " }, "name"], [{ email: "ann" }, "email"], [{ password: "short" }, "password"], [{ admin: true }, "admin"]] as const) {
+    for (const [change, field] of [[{ name: " " }, "name"], [{ email: "ann@example" }, "email"], [{ password: "short" }, "password"], [{ admin: true }, "admin"]] as const) {
       const answer = await trySignUp({ ...ann, ...change });
       expect(answer.status).toBe(400);
       expect((await answer.json()).error).toMatchObject({ code: "invalid_request", field });
@@ -110,6 +110,15 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
 
     await (await database()).signInTries.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
     expect((await tryLogin(ann)).status).toBe(200);
+  });
+
+  test("sign-ups have their own limit and leave all 5 password tries", async () => {
+    await signIn(ann);
+    for (let i = 0; i < 6; i++) expect((await trySignUp(ann)).status).toBe(409);
+    for (let i = 0; i < 5; i++) expect((await tryLogin({ ...ann, password: "wrong" })).status).toBe(401);
+    expect((await tryLogin(ann)).status).toBe(429);
+    await (await database()).signInTries.updateMany({}, { $set: { count: 30 } });
+    expect(await code(await trySignUp(bob))).toEqual([429, "too_many_tries"]);
   });
 
   test("right passwords never use up the tries", async () => {

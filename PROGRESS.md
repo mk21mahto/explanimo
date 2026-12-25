@@ -3,7 +3,7 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 25 December 2026
-**Now:** sign-in with email and password is built and tested. Micky can create the first account.
+**Now:** sign-in with email and password is finished. It passed the manual test, and Micky has logged in and out.
 
 ## Done
 
@@ -20,7 +20,8 @@ This is the one report for the whole project. It is updated at the end of every 
 | GitHub repository | [mk21mahto/explanimo](https://github.com/mk21mahto/explanimo), public |
 | Design documents in the repository | [Three documents with eight diagrams](docs/README.md) |
 | Database access | The MongoDB login works from the Mac, and the app saves accounts and sessions there |
-| Sign-in backend | Sign-up, login, 30-day sessions, sign-out, a limit on wrong passwords, password reset by command, and blocking of disabled accounts. Tested on the real database |
+| Sign-in backend | Sign-up, login, 30-day sessions, sign-out, a limit on wrong passwords, password reset by command, and blocking of disabled accounts. Tested on the real database, and by hand in the browser. Not tested on a real phone |
+| Working order | Every change gets a code review and a manual test before it is committed. Written in [CLAUDE.md](CLAUDE.md) |
 | Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
 
 ## Next
@@ -47,7 +48,6 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 
 ## Waiting for Micky
 
-- Creating your account. The steps are below.
 - Later, the three keys for step 1 in `.env.local`.
 - Do the screens look right on your own phone?
 
@@ -80,6 +80,8 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **25 December 2026:** Two small sign-in problems from the first manual test fixed: a clearer message for a wrong email, and sign-ups no longer use up password tries. Both fixes passed code review and a second manual test. The limit of 30 sign-ups in 15 minutes was checked only by an automatic test.
+- **25 December 2026:** Micky set the working order: code review, manual test, progress report, then push.
 - **25 December 2026:** The list of allowed emails was removed, so any email can create an account. Micky keeps the app private.
 - **25 December 2026:** The list of allowed emails moved from `.env.local` into the database, because Micky chose that. One command adds a person, without a restart.
 - **25 December 2026:** Google sign-in replaced with email and password, because Micky prefers it. The design documents were updated, but two of their pictures still show Google.

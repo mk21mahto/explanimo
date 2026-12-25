@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { toAccount } from "@explanimo/shared/accounts";
 import type { AccountRecord } from "@explanimo/shared/database";
 import { deviceName, endSession, sessionSeconds, startSession } from "@explanimo/shared/sessions";
-import { countTry } from "@explanimo/shared/sign-in-tries";
 import { ApiError } from "./api";
 import { appOrigin } from "./origin";
 import { sessionCookie } from "./session-cookie";
@@ -11,8 +10,8 @@ import { sessionCookie } from "./session-cookie";
 /** The visitor's network address. Vercel sets this header itself, so a visitor cannot fake it there. */
 export const visitorAddress = (request: NextRequest) => request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 
-export async function limitTries(request: NextRequest, email: string) {
-  const until = await countTry(email, visitorAddress(request));
+/** Refuses the request when a count is used up. `until` is when it starts again. */
+export function refuseUntil(until: Date | undefined) {
   if (until) throw new ApiError("too_many_tries", { resetsAt: until.toISOString() });
 }
 
