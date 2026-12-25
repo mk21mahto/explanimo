@@ -19,7 +19,7 @@ Explanimo V1 is a personal tool that turns an idea into a narrated, motion-anima
 
 Videos are educational, vertical (9:16) and 30, 60 or 90 seconds long. The app has no credits or usage limits, although the AI services it uses still have their own limits and charges.
 
-Micky approved these features and the tools below on 23 December 2026. “Account” means one account for one person, and only Micky’s is active in V1. Later that day Micky moved scheduled posts out of V1, chose Google sign-in, flexible drawings without AI-generated pictures, and Vercel storage, and limited V1 to computer screens. On 24 December 2026 Micky added phone screens to V1.
+Micky approved these features and the tools below on 23 December 2026. “Account” means one account for one person, and only Micky’s is active in V1. Later that day Micky moved scheduled posts out of V1, chose Google sign-in, flexible drawings without AI-generated pictures, and Vercel storage, and limited V1 to computer screens. On 24 December 2026 Micky added phone screens to V1. On 25 December 2026 Micky replaced Google sign-in with email and password.
 
 **Audience:** the first users are creators and educators who post educational content on Instagram. V1 is tested by Micky alone, before it is opened to others.
 
@@ -81,7 +81,7 @@ Each video has one status at a time. A retry continues from the step that failed
 
 | Screen | What it shows | Main action |
 | --- | --- | --- |
-| Sign in | One button for signing in with a Google account | Continue with Google |
+| Sign in | Email and password, and a form for a new account | Log in |
 | Dashboard | All videos with thumbnail, title, length, status and last change. Search and status filter | New video |
 | Idea | Chat, suggested angles, length and voice | Create storyboard |
 | Storyboard | Scene cards, total length, flagged claims and a chat box | Create video |
@@ -100,9 +100,10 @@ Numbers such as scene counts, waiting times and retry counts are proposed starti
 
 **What it does**
 
-- The user signs in with their Google account, so the app has no password of its own.
+- The user signs in with an email and a password. Only emails on the allowed list can create an account.
+- After 5 wrong passwords, sign-in waits up to 15 minutes.
 - One account belongs to one person. Nobody else can open that account, its dashboard, its videos or its Instagram connection.
-- The app supports separate accounts from the start, but only Micky’s is active in V1. Friends can be added later, each with their own account and dashboard. There is no public sign-up page.
+- The app supports separate accounts from the start, but only Micky’s is active in V1. Friends can be added later, each with their own account and dashboard. The sign-up page works only for emails on the allowed list.
 - Accounts have no monthly limit.
 - Every page and file except the sign-in page requires sign-in.
 - A session lasts 30 days on a trusted device. Signing out ends it at once.
@@ -113,8 +114,9 @@ Numbers such as scene counts, waiting times and retry counts are proposed starti
 
 | Situation | What happens |
 | --- | --- |
-| Someone without an active account signs in | The app says it is not open to them yet. No account is created, and nothing is shown |
-| Google sign-in fails or is cancelled | The user returns to the sign-in page and can try again. A lost Google account is recovered through Google |
+| Someone without an active account signs in or signs up | The app says it is not open to them. No account is created, and nothing is shown |
+| Wrong email or password | The app says that one of them is not right, without saying which. The user can try again |
+| Forgotten password | It is reset with a command on the computer that holds the project, because V1 sends no emails |
 | Session ends while editing | Work is already saved. After sign-in, the user returns to the same page |
 | No videos yet | The dashboard shows a short welcome and the “New video” button |
 | Same video open in two tabs or devices | The older tab is told that a newer version exists and must reload before editing |
@@ -408,7 +410,7 @@ MongoDB stores text and settings, and Vercel Blob stores files. Files are never 
 
 | Record | What it holds |
 | --- | --- |
-| Account | Google sign-in ID, email, whether the account is active, default voice and length |
+| Account | Email, password hash, whether the account is active, default voice and length |
 | Video | The account it belongs to, title, status, chosen length and voice, current version, dates |
 | Version | Storyboard, narration, scene designs, timings, checked claims and approval time |
 | Chat message | The request, the AI’s answer and the version it created |
@@ -429,7 +431,7 @@ MongoDB stores text and settings, and Vercel Blob stores files. Files are never 
 
 - Each account sees only its own videos, files and Instagram connection. The server checks this on every request.
 - Service keys stay on the server and are never sent to the browser or saved in the code.
-- The Instagram access key is encrypted. Google handles sign-in, so the app never sees or stores a password.
+- The Instagram access key is encrypted. Of each password only a scrambled version (a hash) is stored.
 - Files are private and are opened through links that expire. Instagram receives a link that lasts a few hours.
 - Error messages and logs never contain keys or passwords.
 - Google [may use text sent through the free Gemini tier](https://ai.google.dev/gemini-api/terms_preview) to improve its products, except in the EU, UK and Switzerland. Private information should not be pasted into the app.
@@ -518,7 +520,7 @@ These are proposed targets, to be adjusted after the first sample videos.
 - [ ] Interrupt a post after it is sent and confirm that it appears only once.
 - [ ] Remove the app’s access on Instagram, then reconnect and post.
 - [ ] Edit an approved video and confirm that it needs approval again before posting.
-- [ ] Sign in with a second Google account and confirm that it is not let in.
+- [ ] Try to sign up with an email that is not on the allowed list, and confirm that it is not let in.
 - [ ] Use a second test account and confirm that neither account can open the other’s videos, files or Instagram connection.
 - [ ] Restore a deleted video, and restore the database from a copy.
 
@@ -527,7 +529,7 @@ These are proposed targets, to be adjusted after the first sample videos.
 | Stage | What is built | Finished when |
 | --- | --- | --- |
 | 1. Drawings | Drawing scenes written by Gemini for three new, unrelated topics. A test of Kokoro and rendering on Trigger.dev, and a test post to Instagram | Micky likes the drawings on all three topics, and the sync target is met |
-| 2. Foundation | Google sign-in, separate accounts, dashboard, saved data and file storage | Work survives closing the browser |
+| 2. Foundation | Email and password sign-in, separate accounts, dashboard, saved data and file storage | Work survives closing the browser |
 | 3. Storyboard | Idea planning, storyboard, editing and flagged claims | An idea becomes an approved storyboard |
 | 4. Video | The full creation workflow, templates, drawings, preview and download | A 90-second video is created without help |
 | 5. Revision | Chat changes, versions and undo | One scene changes without affecting the others |
@@ -537,7 +539,6 @@ These are proposed targets, to be adjusted after the first sample videos.
 ## What Micky needs to set up
 
 - [ ] A Google AI Studio key for Gemini
-- [ ] Google sign-in for the app, set up in Google Cloud
 - [ ] A MongoDB Atlas account with a free database
 - [ ] A Trigger.dev account
 - [ ] A Vercel account for hosting and files

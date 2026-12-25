@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { appOrigin } from "@/lib/origin";
-import { samplesAreOpen, sessionCookie } from "@/lib/session-cookie";
+import { sessionCookie } from "@/lib/session-cookie";
 
 /**
  * A quick first check: no cookie means the sign-in page, whatever the address.
@@ -9,7 +9,7 @@ import { samplesAreOpen, sessionCookie } from "@/lib/session-cookie";
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const path = pathname + search;
-  if (pathname !== "/login" && !samplesAreOpen() && !request.cookies.has(sessionCookie)) {
+  if (pathname !== "/login" && !request.cookies.has(sessionCookie)) {
     return NextResponse.redirect(`${appOrigin(request)}/login?next=${encodeURIComponent(path)}`);
   }
   // Tells the page its own address, so that sign-in can return to it.

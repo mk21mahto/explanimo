@@ -7,6 +7,7 @@ Turns an idea into a narrated, animated explainer video. [PROGRESS.md](PROGRESS.
 | `npm install` | Installs everything (Node 24 or newer) |
 | `npm run dev` | Starts the app at http://localhost:3000. Every screen is listed at http://localhost:3000/screens. A phone on the same Wi-Fi can open the "Network" address that the command prints |
 | `npm run check:keys` | Shows which keys are filled in, never their values |
+| `npm run account -- reset-password <email>` | Sets a new password when it is forgotten, and signs the account out everywhere |
 | `npm run account -- disable <email>` | Switches an account off and signs it out everywhere. `enable` switches it on again |
 | `npm test` | Runs the tests. The sign-in tests use a temporary database on the MongoDB from `.env.local`, and are skipped without it |
 | `npm run typecheck` | Checks the types |
@@ -19,7 +20,7 @@ apps/web          Next.js: screens and API routes
 apps/worker       Trigger.dev tasks and the Kokoro voice script
 packages/motion   Remotion scenes, parts library, captions
 packages/shared   Shared definitions, database and file access
-packages/services One file each for Gemini, Google sign-in, Instagram
+packages/services One file each for Gemini and Instagram
 docs              Requirements, system design, API and database design
 tests             Full-flow browser tests
 ```

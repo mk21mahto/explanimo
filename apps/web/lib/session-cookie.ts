@@ -12,9 +12,3 @@ export function safePath(value: unknown) {
     return "/";
   }
 }
-
-/**
- * Until the Google key exists, `npm run dev` shows the sample screens without sign-in.
- * A released app never does this, and the API always asks for a session.
- */
-export const samplesAreOpen = () => process.env.NODE_ENV === "development" && !process.env.GOOGLE_CLIENT_ID?.trim();

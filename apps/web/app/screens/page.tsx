@@ -3,7 +3,7 @@ import { requireAccount } from "@/lib/account";
 
 const video = "/videos/headphones";
 const groups: [string, [string, string][]][] = [
-  ["Sign in", [["Sign in", "/login"], ["No access", "/login?show=no-access"]]],
+  ["Sign in", [["Sign in", "/login"], ["Create account", "/login?show=sign-up"]]],
   ["Dashboard", [["With videos", "/"], ["No videos yet", "/?show=empty"], ["Problem and delete", "/?show=problem"]]],
   ["Idea", [["Start", "/videos/new/idea"], ["Pick an angle", "/videos/new/idea?show=angles"]]],
   ["Storyboard", [["Scenes", `${video}/storyboard`], ["Claim reminder", `${video}/storyboard?show=claim`]]],

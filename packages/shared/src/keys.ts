@@ -4,8 +4,6 @@ export const keys = [
   { name: "TRIGGER_SECRET_KEY", step: 1 },
   { name: "TRIGGER_PROJECT_REF", step: 1 },
   { name: "MONGODB_URI", step: 2 },
-  { name: "GOOGLE_CLIENT_ID", step: 2 },
-  { name: "GOOGLE_CLIENT_SECRET", step: 2 },
   { name: "ALLOWED_EMAILS", step: 2 },
   { name: "BLOB_READ_WRITE_TOKEN", step: 2 },
   { name: "META_APP_ID", step: 6 },

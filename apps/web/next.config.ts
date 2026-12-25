@@ -13,7 +13,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const nextConfig: NextConfig = {
   turbopack: { root },
   // The shared code is TypeScript, so Next.js has to build it too.
-  transpilePackages: ["@explanimo/shared", "@explanimo/services"],
+  transpilePackages: ["@explanimo/shared"],
   // The development badge would cover buttons on a phone. Errors are still shown.
   devIndicators: false,
   // Lets a phone on the same Wi-Fi open the development app at this computer's address.

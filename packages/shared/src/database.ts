@@ -2,8 +2,10 @@ import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import type { Defaults, Pronunciation } from "./account-rules.ts";
 
 export type AccountRecord = {
+  /** In lower case. */
   email: string;
-  googleId: string;
+  /** Made by hashPassword. The password itself is never saved. */
+  passwordHash: string;
   name: string;
   timeZone: string;
   defaults: Defaults;
@@ -24,11 +26,15 @@ export type SessionRecord = {
   expiresAt: Date;
 };
 
+/** Counts recent tries, to stop password guessing. The id and `about` are hashes, never an email or address. */
+export type SignInTryRecord = { _id: string; about: string; count: number; expiresAt: Date };
+
 export type Database = {
   client: MongoClient;
   db: Db;
   accounts: Collection<AccountRecord>;
   sessions: Collection<SessionRecord>;
+  signInTries: Collection<SignInTryRecord>;
 };
 
 async function connect(): Promise<Database> {
@@ -41,14 +47,16 @@ async function connect(): Promise<Database> {
     const db = client.db(process.env.MONGODB_DATABASE || "explanimo");
     const accounts = db.collection<AccountRecord>("accounts");
     const sessions = db.collection<SessionRecord>("sessions");
+    const signInTries = db.collection<SignInTryRecord>("signInTries");
     // Creating an index that already exists does nothing.
     await Promise.all([
-      accounts.createIndex({ googleId: 1 }, { unique: true }),
+      accounts.createIndex({ email: 1 }, { unique: true }),
       sessions.createIndex({ tokenHash: 1 }, { unique: true }),
       sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       sessions.createIndex({ accountId: 1 }),
+      signInTries.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     ]);
-    return { client, db, accounts, sessions };
+    return { client, db, accounts, sessions, signInTries };
   } catch (error) {
     await client.close();
     throw error;

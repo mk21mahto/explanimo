@@ -2,9 +2,9 @@
 
 23 December 2026
 
-Explanimo V1 has 9 database collections and 41 API endpoints. This document is detailed enough to build from, and it expands the [system design](system-design.md) that Micky approved on 23 December 2026. The screen design comes next and may still change some endpoints.
+Explanimo V1 has 10 database collections and 41 API endpoints. This document is detailed enough to build from, and it expands the [system design](system-design.md) that Micky approved on 23 December 2026. The screen design comes next and may still change some endpoints.
 
-**One account belongs to one person.** People sign in with Google, and nobody else can open their account or dashboard. The design supports many accounts from the start, but only Micky’s is active in V1.
+**One account belongs to one person.** People sign in with an email and a password, and nobody else can open their account or dashboard. The design supports many accounts from the start, but only Micky’s is active in V1.
 
 # Part 1: Database
 
@@ -13,6 +13,8 @@ Explanimo V1 has 9 database collections and 41 API endpoints. This document is d
 ![Nine collections, all reached from the account and the video](diagrams/collection-relationships.png)
 
 *Nine collections, all reached from the account and the video (relationships · every arrow means one record can have many of the other)*
+
+`signInTries`, added on 25 December 2026, is not in the picture. It stands alone and is not linked to an account.
 
 - **Scenes live inside a version.** They are always read and saved together, so they need no collection of their own.
 - **Files are never in the database.** Records hold only the file’s name and which store holds it, such as Vercel Blob. This makes a later move to Cloudflare R2 easy.
@@ -26,12 +28,12 @@ Every record also has an `_id`. A question mark after a field name means it can 
 
 | Field | Type | Meaning and rules |
 | --- | --- | --- |
-| `email` | text | From Google, in lower case. Checked against the list of allowed emails |
-| `googleId` | text | Google’s fixed id for the person, unique. No password is ever stored |
+| `email` | text | In lower case, unique. Checked against the list of allowed emails |
+| `passwordHash` | text | Made with scrypt and a random salt. The password itself is never stored |
 | `timeZone` | text | For example `Asia/Tokyo` |
 | `defaults` | object | `voice` (`af_heart`), `targetSeconds` (30, 60 or 90) |
 | `pronunciations` | list | `word` and `say` pairs, up to 200, used in every new video |
-| `name` | text | From Google, shown in the menu |
+| `name` | text | Typed at sign-up, shown in the menu |
 | `disabledAt?` | date | Only present when the account is switched off. It then cannot sign in, and its sessions end |
 | `lastSignInAt` | date | Shown in Settings |
 | `createdAt`, `updatedAt` | date |  |
@@ -45,6 +47,15 @@ Every record also has an `_id`. A question mark after a field name means it can 
 | `device` | text | Browser name, shown in Settings |
 | `createdAt`, `lastSeenAt` | date |  |
 | `expiresAt` | date | 30 days ahead. MongoDB deletes the record by itself afterwards |
+
+### signInTries
+
+| Field | Type | Meaning and rules |
+| --- | --- | --- |
+| `_id` | text | Hash of the email, the network address, or both together |
+| `about` | text | Hash of the email or the address, so a password reset can clear its tries |
+| `count` | number | Tries so far. The limits are 5 for one email from one address, 30 for an address and 100 for an email |
+| `expiresAt` | date | 15 minutes after the first try. MongoDB deletes the record by itself afterwards |
 
 ### videos
 
@@ -185,10 +196,11 @@ The most important rules are enforced by the database itself, so a bug in the ap
 
 | Collection | Index | Kind | What it is for |
 | --- | --- | --- | --- |
-| accounts | `googleId` | Unique | Sign-in |
+| accounts | `email` | Unique | Sign-in, and one account per email |
 | sessions | `tokenHash` | Unique | Checking the cookie |
 | sessions | `expiresAt` | Deletes when expired | Automatic sign-out |
 | sessions | `accountId` | Normal | Ending every session of a disabled account |
+| signInTries | `expiresAt` | Deletes when expired | Forgetting old tries |
 | videos | `accountId`, `updatedAt` (newest first) | Normal | Dashboard |
 | videos | `accountId`, `status`, `updatedAt` | Normal | Dashboard filter |
 | videos | `accountId`, `requestId` | Unique | A double click makes one video |
@@ -301,7 +313,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 ## Rules for every endpoint
 
 - **Address and format.** Everything sits under `/api` and speaks JSON. Dates look like `2026-12-27T17:00:00Z`, and ids are 24 letters and digits.
-- **Sign-in.** Every endpoint except the two Google sign-in ones needs the `explanimo_session` cookie. Without it the answer is `401`.
+- **Sign-in.** Every endpoint except sign-up and login needs the `explanimo_session` cookie. Without it the answer is `401`.
 - **Disabled accounts.** Every request also checks that the account is not switched off and that its email is still on the list of allowed emails. Otherwise all its sessions end and the answer is `401`.
 - **Changes from other sites.** Any request that changes something is refused with `403` unless it comes from the app’s own address.
 - **Ownership.** Someone else’s record answers `404`, as if it did not exist. Versions, messages, jobs and posts are checked through the video they belong to.
@@ -328,10 +340,11 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 | --- | --- | --- |
 | 400 | `invalid_request` | A field is missing or wrong. `field` names it |
 | 401 | `signed_out` | No session, or it has expired |
-| 401 | `sign_in_failed` | Google sign-in was cancelled or could not be confirmed |
+| 401 | `wrong_password` | The email or the password is not right. The answer never says which |
 | 403 | `not_allowed` | This email is not on the list of allowed emails, or the account is switched off. Nothing is saved |
 | 403 | `wrong_origin` | The request came from another site |
 | 404 | `not_found` | No such record, or it is in the bin |
+| 409 | `email_taken` | This email already has an account |
 | 409 | `save_conflict` | A newer save exists. The answer includes the newest version |
 | 409 | `version_locked` | The version is approved. Make an editable copy instead |
 | 409 | `job_running` | The video already has an active job |
@@ -341,6 +354,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 | 422 | `claims_open` | Some claims are unchecked and Micky has not chosen to continue |
 | 422 | `declined` | The AI service refused the topic |
 | 424 | `not_connected` | Instagram is not connected, or needs reconnecting |
+| 429 | `too_many_tries` | Too many wrong passwords. `resetsAt` says until when |
 | 429 | `service_limit` | A free limit is used up. `service` and `resetsAt` say which and until when |
 | 502 | `service_down` | An outside service is not answering |
 | 500 | `internal` | Our own fault. It is saved in the log |
@@ -353,8 +367,8 @@ The error column lists only what is special to that endpoint. The general errors
 
 | Endpoint | Request | Answer | Special errors |
 | --- | --- | --- | --- |
-| `GET /api/auth/google` | `next?` (the page to return to), `timeZone?` (for a new account) | `307` to Google’s sign-in page |  |
-| `GET /api/auth/google/callback` | `code`, `state` from Google | `307` to the dashboard or the `next` page, and sets the cookie. The first sign-in creates the account | `sign_in_failed`, `not_allowed`, shown on the sign-in page |
+| `POST /api/auth/signup` | `name`, `email`, `password` (12 to 128 characters), `timeZone?` | `201` `account`, and sets the cookie | `not_allowed`, `email_taken`, `too_many_tries` |
+| `POST /api/auth/login` | `email`, `password` | `200` `account`, and sets the cookie | `wrong_password`, `not_allowed`, `too_many_tries` |
 | `POST /api/auth/logout` | None | `204`, and clears the cookie |  |
 | `GET /api/me` | None | `200` `account` |  |
 | `PATCH /api/me` | `timeZone?`, `defaults?`, `pronunciations?` | `200` `account` |  |
@@ -540,7 +554,7 @@ This table is the starting point for the screen design. If a screen turns out to
 
 | Screen | Loads | Micky’s actions |
 | --- | --- | --- |
-| Sign in | Nothing | sign in with Google |
+| Sign in | Nothing | log in, create an account |
 | Dashboard | `GET /api/videos` | new video, search, filter, duplicate, delete |
 | Idea | `GET /api/videos/[id]`, messages | chat, pick an angle, write the storyboard |
 | Storyboard | `GET /api/videos/[id]`, messages | autosave, chat change, create video, undo |
@@ -556,7 +570,8 @@ This document is the more exact one, so it wins where the two differ.
 - **Files.** Links now come from the version (`/api/versions/[id]/files`), because there is no separate file collection.
 - **Posts.** Approving a video creates a draft post. “Post now” is its own endpoint with clear errors. Micky left scheduling out of V1, so it has no endpoints or fields yet.
 - **Chat changes.** Confirm and dismiss were added, because the requirements ask for one confirmation before a finished video is rebuilt.
-- **Switched-off accounts.** `disabledAt` was added on 25 December 2026, because Micky asked for protection against disabled accounts. There is no screen for it in V1. `npm run account` switches an account off or on.
+- **Email and password.** On 25 December 2026 Micky chose these in place of Google sign-in. `signInTries` and three error codes were added for them.
+- **Switched-off accounts.** `disabledAt` was added on 25 December 2026, because Micky asked for protection against disabled accounts. There is no screen for it in V1. `npm run account` switches an account off or on, and resets a forgotten password.
 - **Added endpoints.** Account settings, message history, version list, editable copy, service check, freeing storage and resolving an unclear post.
 
 ## Open points

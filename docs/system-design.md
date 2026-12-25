@@ -22,7 +22,7 @@ The whole product is written in TypeScript, except the voice step, which is Pyth
 | **Database** | MongoDB Atlas (free cluster), official Node.js driver | All text, versions and job progress | Micky’s choice. A storyboard fits naturally in one document |
 | **File storage** | Vercel Blob | Sound, videos, thumbnails and backups | Micky’s choice. 1 GB free, with no extra account. Cloudflare R2 can take over later |
 | AI writing | Gemini 3.8 Flash | Ideas, storyboards, chat edits, captions | Free tier, and it can answer in a fixed structure |
-| Sign-in | Sign in with Google, google-auth-library | Confirms who is signing in | Free, and no password to manage |
+| Sign-in | Email and password, with scrypt from Node.js | Confirms who is signing in | Free, with no outside service to set up |
 | Posting | Instagram API with Instagram Login | Publishes Reels | Meta’s official route |
 | Code and tests | GitHub, Vitest, Playwright | Code storage, automatic tests | Free |
 
@@ -32,13 +32,15 @@ The whole product is written in TypeScript, except the voice step, which is Pyth
 
 *The frontend talks to one backend, and the worker does the heavy work (system architecture · the numbers match the table below)*
 
+The picture was drawn before 25 December 2026, when Micky replaced Google sign-in with email and password. So the “Google sign-in” box no longer exists.
+
 | No. | Connection | How | What travels |
 | --- | --- | --- | --- |
 | 1 | Browser to backend API | HTTPS with JSON, plus the session cookie | Edits, approvals, chat messages, progress checks |
 | 2 | Backend API to worker | Trigger.dev SDK | Only the job number. The worker reads the rest from the database |
 | 3 | Backend API to MongoDB | MongoDB driver, encrypted | Everything the screens show and save |
 | 4 | Browser to Vercel Blob | HTTPS links that expire after 1 hour | Video, sound and thumbnails for playing and downloading |
-| 5 | Backend API to Google | Google Gen AI SDK for Gemini, google-auth-library for sign-in | The idea chat, streamed as it is written, and who is signing in |
+| 5 | Backend API to Google | Google Gen AI SDK for Gemini | The idea chat, streamed as it is written |
 | 6 | Worker to MongoDB and Vercel Blob | MongoDB driver, and the Vercel Blob SDK for files | Job progress, timings and finished files |
 | 7 | Worker to outside services | HTTPS | Storyboard requests and posts |
 | 8 | Instagram to Vercel Blob | An HTTPS link that lasts a few hours | Instagram downloads the video file by itself |
@@ -101,7 +103,7 @@ Every screen works on phones, tablets and computers. Below a width of 1024 pixel
 
 | Address | Screen | Main parts |
 | --- | --- | --- |
-| `/login` | Sign in | “Sign in with Google” button |
+| `/login` | Sign in | Email and password, and “Create an account” |
 | `/` | Dashboard | Video cards, search, status filter, “New video” |
 | `/videos/[id]/idea` | Idea | Chat, three angle cards, length and voice |
 | `/videos/[id]/storyboard` | Storyboard | Scene cards with a live preview, claims list, chat |
@@ -123,7 +125,7 @@ This is an overview. The [API and database design](api-and-database-design.md) h
 
 | Method and address | What it does |
 | --- | --- |
-| `GET /api/auth/google`, `GET /api/auth/google/callback`, `POST /api/auth/logout` | Signs in with Google, signs out |
+| `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout` | Creates an account, signs in, signs out |
 | `GET /api/videos`, `POST /api/videos` | Lists videos, creates a new one |
 | `GET /api/videos/[id]`, `DELETE /api/videos/[id]` | Opens a video, moves it to the bin |
 | `POST /api/videos/[id]/restore`, `/duplicate` | Restores from the bin, copies as a new draft |
@@ -188,10 +190,13 @@ MongoDB holds text and state, and Vercel Blob holds files. The database is the s
 
 *Everything about a video hangs off one video record (database design · 9 collections and their main fields)*
 
+The picture was drawn before 25 December 2026, when Micky replaced Google sign-in with email and password. So `accounts` now has `passwordHash` in place of `googleId`, and `signInTries` was added.
+
 | Collection | What it holds | Rule that matters |
 | --- | --- | --- |
-| accounts | Google id, email, name, time zone, defaults | One per person. Nobody else can open it |
+| accounts | Email, password hash, name, time zone, defaults | One per person. Nobody else can open it |
 | sessions | Signed-in devices and their expiry | Deleting one signs that device out |
+| signInTries | Recent tries for each email and address, as hashes | Stops password guessing. Deleted after 15 minutes |
 | videos | Title, status, current version, dates | One status at a time, as in the requirements |
 | versions | Storyboard, timings, checked claims, file names | Locked once approved. A change makes a new version |
 | messages | Chat requests, answers and the version each one made | Kept with the video |
@@ -272,7 +277,10 @@ Micky decided to leave scheduled posts out of V1. The 30-minute check still find
 
 The technical protections are:
 
-- **Google sign-in.** Google confirms who the person is, so Explanimo never sees or stores a password. The app asks only for the name and email address. A one-time code in each sign-in stops forged requests.
+- **Passwords.** Only a scrambled version (a scrypt hash) is saved, never the password itself. A password has at least 12 characters.
+- **Wrong guesses.** After 5 wrong tries for one email from one address, sign-in waits up to 15 minutes. There are also wider limits for each address and each email.
+- **Forgotten password.** There is no email service, so the password is reset with a command on the computer that holds the project. This signs the account out everywhere.
+- **First sign-up.** There is no check that an email really belongs to the person who signs up. So an email is added to the allowed list only when its owner is ready to sign up at once. Micky creates the first account before the app goes online.
 - **Session.** Signing in sets a cookie that page scripts cannot read. It lasts 30 days, and the database holds only a hash of it.
 - **Requests from other sites.** The API refuses any change that does not come from the app’s own address.
 - **Files.** The file store is private. Files open only through links that expire.
@@ -287,7 +295,6 @@ Keys are entered in each service’s settings page, never in code or chat.
 | MongoDB connection | Yes | Yes |
 | File store access (Vercel Blob) | Built in | Yes |
 | Gemini | Yes | Yes |
-| Google sign-in ID and secret | Yes | No |
 | Trigger.dev | Yes | Not needed |
 | Meta app ID and secret | Yes | No |
 | Encryption secret for the Instagram key | Yes | Yes |
@@ -303,7 +310,7 @@ explanimo/
   packages/
     motion/         Remotion scenes, parts library, captions
     shared/         Zod definitions, database and file access
-    services/       One file each for Gemini, Google sign-in, Instagram
+    services/       One file each for Gemini and Instagram
   tests/            Full-flow browser tests
 ```
 
@@ -348,7 +355,7 @@ Each account is created only when its step begins.
 | Step | What is built | Accounts needed | Finished when |
 | --- | --- | --- | --- |
 | 1. Worker and drawing scene | The sample pipeline running on Trigger.dev, with Gemini writing the storyboards | GitHub, Trigger.dev, Google AI Studio | Three new topics look good, and the cost per video is measured |
-| 2. Foundation | Google sign-in, private accounts, dashboard, saving, autosave | Vercel, MongoDB, Google Cloud for the sign-in key | Work survives closing the browser |
+| 2. Foundation | Email and password sign-in, private accounts, dashboard, saving, autosave | Vercel, MongoDB | Work survives closing the browser |
 | 3. Storyboard | Idea chat, storyboard, editing, flagged claims | None | An idea becomes an approved storyboard |
 | 4. Video | The full job, preview, download | None | A 90-second video is made without help |
 | 5. Changes | Chat changes, versions, undo | None | One scene changes and the others stay the same |
@@ -359,7 +366,7 @@ Each account is created only when its step begins.
 
 Micky decided these points on 23 December 2026, after the requirements were approved.
 
-- **Accounts.** One private account per person, with Google sign-in. Only Micky’s is active for now.
+- **Accounts.** One private account per person, with email and password. Micky chose this on 25 December 2026 in place of Google sign-in, because it needs no outside setup. Only Micky’s account is active for now.
 - **Pictures.** V1 uses drawings and icons only, like the two samples. There are no AI-made images, so no Cloudflare account is needed. The “illustration with text” template becomes “icon with text”.
 - **Visuals.** The “labelled diagram” template becomes the flexible drawing scene, tested on three new topics first.
 - **Posting.** V1 has “Post now” only. Scheduled posts come later.
@@ -374,7 +381,6 @@ The Instagram test post also moves from the first stage to the start of step 6, 
 
 - **Before friends join: Gemini.** Google’s [terms](https://ai.google.dev/gemini-api/terms) allow only its paid service when an app is offered to people in the EU, Switzerland or the UK. Micky decides about that before adding a friend there.
 - **Before friends join: Instagram.** Without a review, Meta’s access covers [only a business we own or manage](https://developers.facebook.com/documentation/instagram-platform/app-review). Friends can probably connect their own Instagram only after Meta reviews the app. They can still create and download videos.
-- **Google sign-in.** Asking only for name and email [avoids Google’s test-user list and 7-day expiry](https://support.google.com/cloud/answer/15549945). We confirm this in step 2.
 - **Two checks on Vercel Blob.** Skipping through a video in the player is tested in step 2. Instagram fetching a file through an expiring link is tested in step 6.
 
 Other pages used: [Trigger.dev limits](https://trigger.dev/docs/limits), [Trigger.dev runs](https://trigger.dev/docs/runs) and [Instagram publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/).

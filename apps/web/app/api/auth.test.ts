@@ -1,49 +1,48 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { confirmSignIn } from "@explanimo/services/google";
-import { accountForSignIn, setDisabled } from "@explanimo/shared/accounts";
+import { resetPassword, setDisabled } from "@explanimo/shared/accounts";
 import { closeDatabase, database } from "@explanimo/shared/database";
 import { accountForToken } from "@explanimo/shared/sessions";
-import { GET as begin } from "./auth/google/route";
-import { GET as callback } from "./auth/google/callback/route";
+import { POST as login } from "./auth/login/route";
 import { POST as logout } from "./auth/logout/route";
+import { POST as signUp } from "./auth/signup/route";
 import { GET as me, PATCH as changeMe } from "./me/route";
 
-// Google itself is played by a stand-in. Its own checks are tested in packages/services.
-vi.mock("@explanimo/services/google", async (original) => ({ ...(await original<object>()), confirmSignIn: vi.fn() }));
-
 const app = "http://localhost:3000";
-const ann = { googleId: "1", email: "ann@example.com", name: "Ann" };
-const bob = { googleId: "2", email: "bob@example.com", name: "Bob" };
+const ann = { name: "Ann", email: "ann@example.com", password: "correct horse battery" };
+const bob = { name: "Bob", email: "bob@example.com", password: "another long password" };
 
-type Options = { method?: string; token?: string; origin?: string | null; body?: string; cookie?: string };
-function ask(path: string, { method = "GET", token, origin = app, body, cookie }: Options = {}) {
-  const headers = new Headers({ host: "localhost:3000", "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/140 Safari/537" });
+type Options = { method?: string; token?: string; origin?: string | null; body?: string; address?: string };
+function ask(path: string, { method = "GET", token, origin = app, body, address = "10.0.0.1" }: Options = {}) {
+  const headers = new Headers({
+    host: "localhost:3000", "x-forwarded-for": address, "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/140 Safari/537",
+  });
   if (origin) headers.set("origin", origin);
   if (token) headers.set("cookie", `explanimo_session=${token}`);
-  if (cookie) headers.set("cookie", cookie);
   return new NextRequest(app + path, { method, headers, body });
 }
 const code = async (answer: Response) => [answer.status, (await answer.json()).error.code];
+const tokenOf = (answer: Response) => /explanimo_session=([^;]+)/.exec(answer.headers.get("set-cookie") ?? "")?.[1];
 
-async function signIn(person: typeof ann, next = "/") {
-  const start = await begin(ask(`/api/auth/google?timeZone=Asia/Tokyo&next=${encodeURIComponent(next)}`));
-  const state = new URL(start.headers.get("location")!).searchParams.get("state");
-  vi.mocked(confirmSignIn).mockResolvedValue(person);
-  const answer = await callback(ask(`/api/auth/google/callback?code=c&state=${state}`, {
-    cookie: `explanimo_sign_in=${encodeURIComponent(start.cookies.get("explanimo_sign_in")!.value)}`,
-  }));
-  return { answer, to: answer.headers.get("location"), token: answer.cookies.get("explanimo_session")?.value };
+const trySignUp = (person: object, options: Options = {}) =>
+  signUp(ask("/api/auth/signup", { method: "POST", body: JSON.stringify(person), ...options }), undefined);
+const tryLogin = ({ email, password }: { email: string; password: string }, options: Options = {}) =>
+  login(ask("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }), ...options }), undefined);
+
+/** Creates the account the first time, and logs in after that. */
+async function signIn(person: typeof ann) {
+  const made = await trySignUp(person);
+  const answer = made.status === 201 ? made : await tryLogin(person);
+  expect(answer.ok).toBe(true);
+  return { answer, token: tokenOf(answer) };
 }
 
 describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database", () => {
   beforeEach(async () => {
-    vi.stubEnv("GOOGLE_CLIENT_ID", "client");
-    vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
     vi.stubEnv("ALLOWED_EMAILS", "Ann@Example.com, bob@example.com");
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { accounts, sessions } = await database();
-    await Promise.all([accounts.deleteMany({}), sessions.deleteMany({})]);
+    const { accounts, sessions, signInTries } = await database();
+    await Promise.all([accounts.deleteMany({}), sessions.deleteMany({}), signInTries.deleteMany({})]);
   });
 
   afterAll(async () => {
@@ -53,43 +52,82 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
     await closeDatabase();
   });
 
-  test("the first sign-in creates the account, and the next one reuses it", async () => {
-    const { answer, to, token } = await signIn(ann, "/settings");
-    expect(to).toBe(`${app}/settings`);
+  test("signing up creates the account and signs in, and nothing secret is saved or sent", async () => {
+    const answer = await trySignUp({ ...ann, email: " ANN@example.com ", timeZone: "Asia/Tokyo" });
+    expect(answer.status).toBe(201);
     expect(answer.headers.get("set-cookie")).toMatch(/explanimo_session=.*Max-Age=2592000.*HttpOnly.*SameSite=lax/i);
+    const token = tokenOf(answer)!;
     const { account } = await (await me(ask("/api/me", { token }), undefined)).json();
     expect(account).toMatchObject({ email: ann.email, name: "Ann", timeZone: "Asia/Tokyo", defaults: { voice: "af_heart", targetSeconds: 60 } });
-    expect(account).not.toHaveProperty("googleId");
+    expect(account).not.toHaveProperty("passwordHash");
 
-    await signIn({ ...ann, name: "Ann B" });
     const { accounts, sessions } = await database();
-    expect(await accounts.find().toArray()).toMatchObject([{ name: "Ann B" }]);
     expect(await sessions.findOne()).toMatchObject({ device: "Chrome on Mac" });
-    expect(JSON.stringify(await sessions.find().toArray())).not.toContain(token);
+    const saved = JSON.stringify([await accounts.find().toArray(), await sessions.find().toArray()]);
+    expect(saved).not.toContain(ann.password);
+    expect(saved).not.toContain(token);
   });
 
-  test("50 first sign-ins at once create one account", async () => {
-    await Promise.all(Array.from({ length: 50 }, () => accountForSignIn(ann)));
+  test("an email gets one account, even when many sign-ups arrive at once", async () => {
+    const answers = await Promise.all(Array.from({ length: 10 }, (_, i) => trySignUp(ann, { address: `10.0.1.${i}` })));
+    expect(answers.map(({ status }) => status).sort()).toEqual([201, ...Array(9).fill(409)]);
+    expect(await code(await trySignUp({ ...ann, password: "somebody else's try" }))).toEqual([409, "email_taken"]);
+    expect((await tryLogin(ann)).status).toBe(200);
     expect(await (await database()).accounts.countDocuments()).toBe(1);
   });
 
-  test("someone who is not on the list gets no account and no session", async () => {
-    const { to, token } = await signIn({ googleId: "9", email: "eve@example.com", name: "Eve" });
-    expect(to).toBe(`${app}/login?show=no-access`);
-    expect(token).toBeUndefined();
-    const { accounts, sessions } = await database();
+  test("someone who is not on the list gets no account", async () => {
+    expect(await code(await trySignUp({ ...ann, email: "eve@example.com" }))).toEqual([403, "not_allowed"]);
+    const { accounts, sessions, signInTries } = await database();
     expect(await accounts.countDocuments() + await sessions.countDocuments()).toBe(0);
+    expect(JSON.stringify(await signInTries.find().toArray())).not.toContain("eve");
   });
 
-  test("a cancelled, forged or failed sign-in returns to the sign-in page", async () => {
-    const failed = `${app}/login?show=failed`;
-    const cookie = `explanimo_sign_in=${encodeURIComponent(JSON.stringify({ state: "s", nonce: "n", verifier: "v", next: "/", timeZone: "UTC" }))}`;
-    const go = async (query: string, cookie?: string) => (await callback(ask(`/api/auth/google/callback?${query}`, { cookie }))).headers.get("location");
-    expect(await go("error=access_denied&state=s", cookie)).toContain(failed);
-    expect(await go("code=c&state=other", cookie)).toContain(failed);
-    expect(await go("code=c&state=s")).toContain(failed);
-    vi.mocked(confirmSignIn).mockRejectedValue(new Error("no"));
-    expect(await go("code=c&state=s", cookie)).toContain(failed);
+  test("sign-up needs a name, a real email and a long password", async () => {
+    for (const [change, field] of [[{ name: " " }, "name"], [{ email: "ann" }, "email"], [{ password: "short" }, "password"], [{ admin: true }, "admin"]] as const) {
+      const answer = await trySignUp({ ...ann, ...change });
+      expect(answer.status).toBe(400);
+      expect((await answer.json()).error).toMatchObject({ code: "invalid_request", field });
+    }
+  });
+
+  test("a wrong password and an unknown email get the same answer", async () => {
+    await signIn(ann);
+    const wrong = await tryLogin({ ...ann, password: "wrong" });
+    const unknown = await tryLogin({ ...ann, email: "nobody@example.com" });
+    expect(tokenOf(wrong)).toBeUndefined();
+    expect(wrong.status).toBe(401);
+    expect(await wrong.json()).toEqual(await unknown.json());
+  });
+
+  test("after 5 wrong guesses even the right password waits, but another address does not", async () => {
+    await signIn(ann);
+    await (await database()).signInTries.deleteMany({});
+    const guesses = await Promise.all(Array.from({ length: 8 }, () => tryLogin({ ...ann, password: "wrong" })));
+    expect(guesses.map(({ status }) => status).sort()).toEqual([401, 401, 401, 401, 401, 429, 429, 429]);
+    const blocked = await tryLogin(ann);
+    const { error } = await blocked.json();
+    expect([blocked.status, error.code]).toEqual([429, "too_many_tries"]);
+    expect(new Date(error.resetsAt).getTime()).toBeGreaterThan(Date.now());
+    expect((await tryLogin(ann, { address: "10.0.0.2" })).status).toBe(200);
+
+    await (await database()).signInTries.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    expect((await tryLogin(ann)).status).toBe(200);
+  });
+
+  test("right passwords never use up the tries", async () => {
+    await signIn(ann);
+    for (let i = 0; i < 7; i++) expect((await tryLogin(ann)).status).toBe(200);
+  });
+
+  test("a password reset ends every session and the wait", async () => {
+    const { token } = await signIn(ann);
+    await Promise.all(Array.from({ length: 6 }, () => tryLogin({ ...ann, password: "wrong" })));
+    expect(await resetPassword("ANN@example.com", "a brand new password")).toBe(true);
+    expect(await accountForToken(token)).toBeUndefined();
+    expect((await tryLogin(ann)).status).toBe(401);
+    expect((await tryLogin({ ...ann, password: "a brand new password" })).status).toBe(200);
+    expect(await resetPassword("nobody@example.com", "a brand new password")).toBe(false);
   });
 
   test("signing out ends this device's session and no other", async () => {
@@ -111,13 +149,14 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
   test("a disabled account is signed out everywhere and cannot return until it is enabled", async () => {
     const { token } = await signIn(ann);
     const other = await signIn(bob);
-    expect(await setDisabled("ANN@example.com", true)).toBe(1);
+    expect(await setDisabled("ANN@example.com", true)).toBe(true);
     expect(await accountForToken(token)).toBeUndefined();
-    expect((await signIn(ann)).to).toBe(`${app}/login?show=no-access`);
+    expect(await code(await tryLogin(ann))).toEqual([403, "not_allowed"]);
+    expect(await code(await tryLogin({ ...ann, password: "wrong" }))).toEqual([401, "wrong_password"]);
     expect(await accountForToken(other.token)).toMatchObject({ email: bob.email });
     await setDisabled(ann.email, false);
     expect(await accountForToken(token)).toBeUndefined();
-    expect((await signIn(ann)).token).toBeTruthy();
+    expect((await tryLogin(ann)).status).toBe(200);
   });
 
   test("a disabled mark alone blocks an open session", async () => {
@@ -129,6 +168,7 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
   test("taking an email off the list blocks its open sessions", async () => {
     const { token } = await signIn(ann);
     vi.stubEnv("ALLOWED_EMAILS", "");
+    expect(await code(await tryLogin(ann))).toEqual([403, "not_allowed"]);
     expect(await code(await me(ask("/api/me", { token }), undefined))).toEqual([401, "signed_out"]);
   });
 
@@ -138,6 +178,8 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
       expect(await code(await logout(ask("/api/auth/logout", { method: "POST", token, origin }), undefined))).toEqual([403, "wrong_origin"]);
     }
     expect(await accountForToken(token)).toBeTruthy();
+    expect(await code(await trySignUp(bob, { origin: "https://evil.example" }))).toEqual([403, "wrong_origin"]);
+    expect(await code(await tryLogin(ann, { origin: "https://evil.example" }))).toEqual([403, "wrong_origin"]);
   });
 
   test("settings are checked, saved, and kept apart from other accounts", async () => {
@@ -160,9 +202,10 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
   });
 
   test("the database has the indexes from the design", async () => {
-    const { accounts, sessions } = await database();
-    expect(await accounts.indexes()).toContainEqual(expect.objectContaining({ key: { googleId: 1 }, unique: true }));
+    const { accounts, sessions, signInTries } = await database();
+    expect(await accounts.indexes()).toContainEqual(expect.objectContaining({ key: { email: 1 }, unique: true }));
     expect(await sessions.indexes()).toContainEqual(expect.objectContaining({ key: { tokenHash: 1 }, unique: true }));
     expect(await sessions.indexes()).toContainEqual(expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }));
+    expect(await signInTries.indexes()).toContainEqual(expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }));
   });
 });
