@@ -2,7 +2,7 @@
 
 23 December 2026
 
-Explanimo V1 has 10 database collections and 41 API endpoints. This document is detailed enough to build from, and it expands the [system design](system-design.md) that Micky approved on 23 December 2026. The screen design comes next and may still change some endpoints.
+Explanimo V1 has 11 database collections and 41 API endpoints. This document is detailed enough to build from, and it expands the [system design](system-design.md) that Micky approved on 23 December 2026. The screen design comes next and may still change some endpoints.
 
 **One account belongs to one person.** People sign in with an email and a password, and nobody else can open their account or dashboard. The design supports many accounts from the start, but only Micky’s is active in V1.
 
@@ -14,7 +14,7 @@ Explanimo V1 has 10 database collections and 41 API endpoints. This document is 
 
 *Nine collections, all reached from the account and the video (relationships · every arrow means one record can have many of the other)*
 
-`signInTries`, added on 25 December 2026, is not in the picture. It stands alone and is not linked to an account.
+`allowedEmails` and `signInTries`, added on 25 December 2026, are not in the picture. They stand alone and are not linked to an account.
 
 - **Scenes live inside a version.** They are always read and saved together, so they need no collection of their own.
 - **Files are never in the database.** Records hold only the file’s name and which store holds it, such as Vercel Blob. This makes a later move to Cloudflare R2 easy.
@@ -28,7 +28,7 @@ Every record also has an `_id`. A question mark after a field name means it can 
 
 | Field | Type | Meaning and rules |
 | --- | --- | --- |
-| `email` | text | In lower case, unique. Checked against the list of allowed emails |
+| `email` | text | In lower case, unique. It must be in `allowedEmails` at sign-up |
 | `passwordHash` | text | Made with scrypt and a random salt. The password itself is never stored |
 | `timeZone` | text | For example `Asia/Tokyo` |
 | `defaults` | object | `voice` (`af_heart`), `targetSeconds` (30, 60 or 90) |
@@ -47,6 +47,13 @@ Every record also has an `_id`. A question mark after a field name means it can 
 | `device` | text | Browser name, shown in Settings |
 | `createdAt`, `lastSeenAt` | date |  |
 | `expiresAt` | date | 30 days ahead. MongoDB deletes the record by itself afterwards |
+
+### allowedEmails
+
+| Field | Type | Meaning and rules |
+| --- | --- | --- |
+| `_id` | text | An email that may create an account, in lower case |
+| `addedAt` | date |  |
 
 ### signInTries
 
@@ -314,7 +321,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 
 - **Address and format.** Everything sits under `/api` and speaks JSON. Dates look like `2026-12-27T17:00:00Z`, and ids are 24 letters and digits.
 - **Sign-in.** Every endpoint except sign-up and login needs the `explanimo_session` cookie. Without it the answer is `401`.
-- **Disabled accounts.** Every request also checks that the account is not switched off and that its email is still on the list of allowed emails. Otherwise all its sessions end and the answer is `401`.
+- **Disabled accounts.** Every request also checks that the account is not switched off. Otherwise all its sessions end and the answer is `401`.
 - **Changes from other sites.** Any request that changes something is refused with `403` unless it comes from the app’s own address.
 - **Ownership.** Someone else’s record answers `404`, as if it did not exist. Versions, messages, jobs and posts are checked through the video they belong to.
 - **Checking.** Zod checks every request. Unknown fields are refused, so typing mistakes show up early.
@@ -341,7 +348,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 | 400 | `invalid_request` | A field is missing or wrong. `field` names it |
 | 401 | `signed_out` | No session, or it has expired |
 | 401 | `wrong_password` | The email or the password is not right. The answer never says which |
-| 403 | `not_allowed` | This email is not on the list of allowed emails, or the account is switched off. Nothing is saved |
+| 403 | `not_allowed` | At sign-up, this email is not in `allowedEmails`. At login, the account is switched off. Nothing is saved |
 | 403 | `wrong_origin` | The request came from another site |
 | 404 | `not_found` | No such record, or it is in the bin |
 | 409 | `email_taken` | This email already has an account |
@@ -571,7 +578,8 @@ This document is the more exact one, so it wins where the two differ.
 - **Posts.** Approving a video creates a draft post. “Post now” is its own endpoint with clear errors. Micky left scheduling out of V1, so it has no endpoints or fields yet.
 - **Chat changes.** Confirm and dismiss were added, because the requirements ask for one confirmation before a finished video is rebuilt.
 - **Email and password.** On 25 December 2026 Micky chose these in place of Google sign-in. `signInTries` and three error codes were added for them.
-- **Switched-off accounts.** `disabledAt` was added on 25 December 2026, because Micky asked for protection against disabled accounts. There is no screen for it in V1. `npm run account` switches an account off or on, and resets a forgotten password.
+- **Allowed emails.** Micky moved the list from the settings into the database on 25 December 2026, so adding a person needs one command and no restart. The list is only for sign-up. An account that exists is closed by switching it off.
+- **Switched-off accounts.** `disabledAt` was added on 25 December 2026, because Micky asked for protection against disabled accounts. There is no screen for it in V1. `npm run account` looks after the list, switches an account off or on, and resets a forgotten password.
 - **Added endpoints.** Account settings, message history, version list, editable copy, service check, freeing storage and resolving an unclear post.
 
 ## Open points

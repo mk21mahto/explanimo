@@ -4,15 +4,6 @@ import { database, type AccountRecord } from "./database.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { forgetTries } from "./sign-in-tries.ts";
 
-/** The list is read each time, so removing an email blocks that person at their next request. */
-export function isAllowed(email: string, list = process.env.ALLOWED_EMAILS ?? "") {
-  return list.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean).includes(email.trim().toLowerCase());
-}
-
-export function mayUse(account: Pick<AccountRecord, "email" | "disabledAt">) {
-  return !account.disabledAt && isAllowed(account.email);
-}
-
 /** Creates an account. The caller first checks that the email is allowed. An email that is taken gives `undefined`. */
 export async function createAccount({ name, email, password, timeZone = "UTC" }: SignUpRequest) {
   const { accounts } = await database();

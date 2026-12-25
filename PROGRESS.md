@@ -3,7 +3,7 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 25 December 2026
-**Now:** sign-in with email and password is built and tested. It needs the allowed email from Micky before an account can be created.
+**Now:** sign-in with email and password is built and tested. Micky can create the first account.
 
 ## Done
 
@@ -47,17 +47,19 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 
 ## Waiting for Micky
 
-- The allowed email, then creating your account. The steps are below.
+- Creating your account. The steps are below.
 - Later, the three keys for step 1 in `.env.local`.
 - Do the screens look right on your own phone?
 
 ## Creating your account
 
-1. In `.env.local`, type your email after `ALLOWED_EMAILS=`. The two `GOOGLE_` lines are no longer used and can be deleted.
-2. Restart `npm run dev` and open http://localhost:3000. A phone on the same Wi-Fi works too.
+1. In the project folder, run `npm run account -- allow <email>` with your own email.
+2. Start `npm run dev` and open http://localhost:3000. A phone on the same Wi-Fi works too.
 3. Press "Create an account", and choose a password with at least 12 characters.
 
 Do this before the app goes online. Emails are not checked, so on a public address someone else who knows an allowed email could sign up with it first.
+
+`ALLOWED_EMAILS` and the two `GOOGLE_` lines in `.env.local` are no longer used and can be deleted.
 
 If you forget the password, run `npm run account -- reset-password <email>` in the project folder.
 
@@ -71,7 +73,6 @@ Fill these in `.env.local`, never in chat. All of them are free for the planned 
 | 1 | `TRIGGER_SECRET_KEY` | Runs the slow jobs | [Trigger.dev](https://cloud.trigger.dev), API keys page, Development. New keys expire after 90 days unless another date is chosen |
 | 1 | `TRIGGER_PROJECT_REF` | Names the Trigger.dev project | Trigger.dev, project settings |
 | 2 | `MONGODB_URI` | Database | [MongoDB Atlas](https://cloud.mongodb.com), free cluster, Connect. Filled in and tested |
-| 2 | `ALLOWED_EMAILS` | Who may create an account and sign in. Not a key | Typed by Micky |
 | 2 | `BLOB_READ_WRITE_TOKEN` | Stores videos and sound | [Vercel](https://vercel.com/dashboard/stores), Blob store |
 | 6 | `META_APP_ID`, `META_APP_SECRET` | Posts to Instagram | [Meta for Developers](https://developers.facebook.com/apps) |
 | 6 | `TOKEN_ENCRYPTION_KEY` | Protects the saved Instagram access | Made on the Mac with `openssl rand -base64 32` |
@@ -80,6 +81,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **25 December 2026:** The list of allowed emails moved from `.env.local` into the database, because Micky chose that. One command adds a person, without a restart.
 - **25 December 2026:** Google sign-in replaced with email and password, because Micky prefers it. The design documents were updated, but two of their pictures still show Google.
 - **25 December 2026:** Sign-in backend built, before the drawing test, because Micky asked for it. The database design gained a mark for disabled accounts.
 - **25 December 2026:** MongoDB connection tested. A small test record was saved, read back and removed.

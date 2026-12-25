@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { resetPassword, setDisabled } from "@explanimo/shared/accounts";
+import { allowEmail, listEmails, removeEmail } from "@explanimo/shared/allowed-emails";
 import { closeDatabase, database } from "@explanimo/shared/database";
 import { accountForToken } from "@explanimo/shared/sessions";
 import { POST as login } from "./auth/login/route";
@@ -39,10 +40,10 @@ async function signIn(person: typeof ann) {
 
 describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database", () => {
   beforeEach(async () => {
-    vi.stubEnv("ALLOWED_EMAILS", "Ann@Example.com, bob@example.com");
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { accounts, sessions, signInTries } = await database();
-    await Promise.all([accounts.deleteMany({}), sessions.deleteMany({}), signInTries.deleteMany({})]);
+    const { accounts, sessions, signInTries, allowedEmails } = await database();
+    await Promise.all([accounts.deleteMany({}), sessions.deleteMany({}), signInTries.deleteMany({}), allowedEmails.deleteMany({})]);
+    await Promise.all([allowEmail("Ann@Example.com"), allowEmail(bob.email)]);
   });
 
   afterAll(async () => {
@@ -165,11 +166,23 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
     expect(await accountForToken(token)).toBeUndefined();
   });
 
-  test("taking an email off the list blocks its open sessions", async () => {
+  test("allowing an email lets that person sign up at once, and removing it stops that", async () => {
+    const eve = { ...ann, email: "eve@example.com" };
+    expect((await trySignUp(eve)).status).toBe(403);
+    await Promise.all([allowEmail(" EVE@example.com "), allowEmail(eve.email)]);
+    expect(await removeEmail(eve.email)).toEqual({ removed: true, hasAccount: false });
+    expect((await trySignUp(eve)).status).toBe(403);
+    await allowEmail(eve.email);
+    expect((await trySignUp(eve)).status).toBe(201);
+    await expect(allowEmail("not an email")).rejects.toThrow();
+  });
+
+  test("removing an email does not lock out an account that exists", async () => {
     const { token } = await signIn(ann);
-    vi.stubEnv("ALLOWED_EMAILS", "");
-    expect(await code(await tryLogin(ann))).toEqual([403, "not_allowed"]);
-    expect(await code(await me(ask("/api/me", { token }), undefined))).toEqual([401, "signed_out"]);
+    expect(await removeEmail(ann.email)).toEqual({ removed: true, hasAccount: true });
+    expect(await accountForToken(token)).toMatchObject({ email: ann.email });
+    expect((await tryLogin(ann)).status).toBe(200);
+    expect(await listEmails()).toEqual([[ann.email, "account"], [bob.email, "may sign up"]]);
   });
 
   test("changes from another site are refused and change nothing", async () => {

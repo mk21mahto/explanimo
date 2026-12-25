@@ -190,12 +190,13 @@ MongoDB holds text and state, and Vercel Blob holds files. The database is the s
 
 *Everything about a video hangs off one video record (database design · 9 collections and their main fields)*
 
-The picture was drawn before 25 December 2026, when Micky replaced Google sign-in with email and password. So `accounts` now has `passwordHash` in place of `googleId`, and `signInTries` was added.
+The picture was drawn before 25 December 2026, when Micky replaced Google sign-in with email and password. So `accounts` now has `passwordHash` in place of `googleId`, and `allowedEmails` and `signInTries` were added.
 
 | Collection | What it holds | Rule that matters |
 | --- | --- | --- |
 | accounts | Email, password hash, name, time zone, defaults | One per person. Nobody else can open it |
 | sessions | Signed-in devices and their expiry | Deleting one signs that device out |
+| allowedEmails | Emails that may create an account | Micky adds and removes them with a command |
 | signInTries | Recent tries for each email and address, as hashes | Stops password guessing. Deleted after 15 minutes |
 | videos | Title, status, current version, dates | One status at a time, as in the requirements |
 | versions | Storyboard, timings, checked claims, file names | Locked once approved. A change makes a new version |
@@ -271,8 +272,8 @@ Micky decided to leave scheduled posts out of V1. The 30-minute check still find
 
 - **Everything is private.** Every request is checked against the account that is signed in. Someone else’s video, file or post answers “not found”.
 - **Own Instagram.** Each account connects its own Instagram and can post only there.
-- **Who can sign in.** The app supports many accounts from the start, but only Micky’s is active in V1. A list of allowed emails sits in Vercel’s settings. Anyone else sees a short message, and nothing about them is saved.
-- **Switching an account off.** A disabled account is signed out everywhere and cannot sign in until it is enabled. Taking an email off the list has the same effect at that person’s next request.
+- **Who can sign up.** The app supports many accounts from the start, but only Micky’s is active in V1. A list of allowed emails sits in the database, and Micky changes it with a command. Anyone else sees a short message, and nothing about them is saved.
+- **Switching an account off.** A disabled account is signed out everywhere and cannot sign in until it is enabled. Taking an email off the list only stops new sign-ups.
 - **No monthly limits.** Accounts have no video limit. Only the free plans’ own limits apply, and all accounts share those.
 
 The technical protections are:

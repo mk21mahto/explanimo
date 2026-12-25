@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ObjectId } from "mongodb";
-import { mayUse } from "./accounts.ts";
 import { database } from "./database.ts";
 
 export const sessionSeconds = 30 * 24 * 60 * 60;
@@ -34,7 +33,7 @@ export async function accountForToken(token: string | undefined) {
   if (!session) return undefined;
 
   const account = await accounts.findOne({ _id: session.accountId });
-  if (!account || !mayUse(account)) {
+  if (!account || account.disabledAt) {
     await sessions.deleteMany({ accountId: session.accountId });
     return undefined;
   }

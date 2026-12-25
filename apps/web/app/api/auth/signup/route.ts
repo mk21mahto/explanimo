@@ -1,5 +1,6 @@
 import { signUpRequest } from "@explanimo/shared/account-rules";
-import { createAccount, isAllowed } from "@explanimo/shared/accounts";
+import { createAccount } from "@explanimo/shared/accounts";
+import { isAllowed } from "@explanimo/shared/allowed-emails";
 import { ApiError, open, readBody } from "@/lib/api";
 import { answerWithSession, limitTries } from "@/lib/sign-in";
 
@@ -7,7 +8,7 @@ import { answerWithSession, limitTries } from "@/lib/sign-in";
 export const POST = open(async (request) => {
   const details = await readBody(request, signUpRequest);
   await limitTries(request, details.email);
-  if (!isAllowed(details.email)) throw new ApiError("not_allowed");
+  if (!(await isAllowed(details.email))) throw new ApiError("not_allowed");
   const account = await createAccount(details);
   if (!account) throw new ApiError("email_taken");
   return answerWithSession(request, account, 201);

@@ -23,20 +23,21 @@ export type Pronunciation = z.infer<typeof pronunciation>;
 
 export const passwordLength = { min: 12, max: 128 };
 
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+/** Spaces around it and capital letters make no difference. */
+export const emailAddress = z.string().trim().toLowerCase().max(254).pipe(z.email());
 export const newPassword = z.string().min(passwordLength.min).max(passwordLength.max);
 
 /** What `POST /api/auth/signup` accepts. */
 export const signUpRequest = z.strictObject({
   name: z.string().trim().min(1).max(100),
-  email,
+  email: emailAddress,
   password: newPassword,
   timeZone: z.string().max(100).refine(isTimeZone, "Unknown time zone").optional(),
 });
 export type SignUpRequest = z.infer<typeof signUpRequest>;
 
 /** What `POST /api/auth/login` accepts. A short password is simply wrong, so only the top length is checked. */
-export const loginRequest = z.strictObject({ email, password: z.string().min(1).max(passwordLength.max) });
+export const loginRequest = z.strictObject({ email: emailAddress, password: z.string().min(1).max(passwordLength.max) });
 
 /** What `PATCH /api/me` accepts. Unknown fields are refused. */
 export const accountChange = z.strictObject({
