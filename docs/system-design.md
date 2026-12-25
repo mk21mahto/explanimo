@@ -190,13 +190,12 @@ MongoDB holds text and state, and Vercel Blob holds files. The database is the s
 
 *Everything about a video hangs off one video record (database design · 9 collections and their main fields)*
 
-The picture was drawn before 25 December 2026, when Micky replaced Google sign-in with email and password. So `accounts` now has `passwordHash` in place of `googleId`, and `allowedEmails` and `signInTries` were added.
+The picture was drawn before 25 December 2026, when Micky replaced Google sign-in with email and password. So `accounts` now has `passwordHash` in place of `googleId`, and `signInTries` was added.
 
 | Collection | What it holds | Rule that matters |
 | --- | --- | --- |
 | accounts | Email, password hash, name, time zone, defaults | One per person. Nobody else can open it |
 | sessions | Signed-in devices and their expiry | Deleting one signs that device out |
-| allowedEmails | Emails that may create an account | Micky adds and removes them with a command |
 | signInTries | Recent tries for each email and address, as hashes | Stops password guessing. Deleted after 15 minutes |
 | videos | Title, status, current version, dates | One status at a time, as in the requirements |
 | versions | Storyboard, timings, checked claims, file names | Locked once approved. A change makes a new version |
@@ -272,8 +271,8 @@ Micky decided to leave scheduled posts out of V1. The 30-minute check still find
 
 - **Everything is private.** Every request is checked against the account that is signed in. Someone else’s video, file or post answers “not found”.
 - **Own Instagram.** Each account connects its own Instagram and can post only there.
-- **Who can sign up.** The app supports many accounts from the start, but only Micky’s is active in V1. A list of allowed emails sits in the database, and Micky changes it with a command. Anyone else sees a short message, and nothing about them is saved.
-- **Switching an account off.** A disabled account is signed out everywhere and cannot sign in until it is enabled. Taking an email off the list only stops new sign-ups.
+- **Who can sign up.** Anyone who can open the app can create an account, and each account sees only its own work. Micky keeps the app private. If it ever goes online, sign-up needs a limit first, because strangers could use up the shared free limits.
+- **Switching an account off.** A disabled account is signed out everywhere and cannot sign in until it is enabled.
 - **No monthly limits.** Accounts have no video limit. Only the free plans’ own limits apply, and all accounts share those.
 
 The technical protections are:
@@ -281,7 +280,7 @@ The technical protections are:
 - **Passwords.** Only a scrambled version (a scrypt hash) is saved, never the password itself. A password has at least 12 characters.
 - **Wrong guesses.** After 5 wrong tries for one email from one address, sign-in waits up to 15 minutes. There are also wider limits for each address and each email.
 - **Forgotten password.** There is no email service, so the password is reset with a command on the computer that holds the project. This signs the account out everywhere.
-- **First sign-up.** There is no check that an email really belongs to the person who signs up. So an email is added to the allowed list only when its owner is ready to sign up at once. Micky creates the first account before the app goes online.
+- **Emails are not checked.** The app cannot tell whether an email belongs to the person who signs up. That is fine while the app is private.
 - **Session.** Signing in sets a cookie that page scripts cannot read. It lasts 30 days, and the database holds only a hash of it.
 - **Requests from other sites.** The API refuses any change that does not come from the app’s own address.
 - **Files.** The file store is private. Files open only through links that expire.

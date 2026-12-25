@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { resetPassword, setDisabled } from "@explanimo/shared/accounts";
-import { allowEmail, listEmails, removeEmail } from "@explanimo/shared/allowed-emails";
 import { closeDatabase, database } from "@explanimo/shared/database";
 import { accountForToken } from "@explanimo/shared/sessions";
 import { POST as login } from "./auth/login/route";
@@ -41,9 +40,8 @@ async function signIn(person: typeof ann) {
 describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database", () => {
   beforeEach(async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { accounts, sessions, signInTries, allowedEmails } = await database();
-    await Promise.all([accounts.deleteMany({}), sessions.deleteMany({}), signInTries.deleteMany({}), allowedEmails.deleteMany({})]);
-    await Promise.all([allowEmail("Ann@Example.com"), allowEmail(bob.email)]);
+    const { accounts, sessions, signInTries } = await database();
+    await Promise.all([accounts.deleteMany({}), sessions.deleteMany({}), signInTries.deleteMany({})]);
   });
 
   afterAll(async () => {
@@ -77,11 +75,9 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
     expect(await (await database()).accounts.countDocuments()).toBe(1);
   });
 
-  test("someone who is not on the list gets no account", async () => {
-    expect(await code(await trySignUp({ ...ann, email: "eve@example.com" }))).toEqual([403, "not_allowed"]);
-    const { accounts, sessions, signInTries } = await database();
-    expect(await accounts.countDocuments() + await sessions.countDocuments()).toBe(0);
-    expect(JSON.stringify(await signInTries.find().toArray())).not.toContain("eve");
+  test("a new person can sign up with any email, and tries never show it", async () => {
+    expect((await trySignUp({ ...ann, email: "eve@somewhere.example" })).status).toBe(201);
+    expect(JSON.stringify(await (await database()).signInTries.find().toArray())).not.toContain("eve");
   });
 
   test("sign-up needs a name, a real email and a long password", async () => {
@@ -152,7 +148,8 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
     const other = await signIn(bob);
     expect(await setDisabled("ANN@example.com", true)).toBe(true);
     expect(await accountForToken(token)).toBeUndefined();
-    expect(await code(await tryLogin(ann))).toEqual([403, "not_allowed"]);
+    expect(await code(await tryLogin(ann))).toEqual([403, "account_disabled"]);
+    expect(await code(await trySignUp(ann))).toEqual([409, "email_taken"]);
     expect(await code(await tryLogin({ ...ann, password: "wrong" }))).toEqual([401, "wrong_password"]);
     expect(await accountForToken(other.token)).toMatchObject({ email: bob.email });
     await setDisabled(ann.email, false);
@@ -164,25 +161,6 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("sign-in with a real database"
     const { token } = await signIn(ann);
     await (await database()).accounts.updateOne({}, { $set: { disabledAt: new Date() } });
     expect(await accountForToken(token)).toBeUndefined();
-  });
-
-  test("allowing an email lets that person sign up at once, and removing it stops that", async () => {
-    const eve = { ...ann, email: "eve@example.com" };
-    expect((await trySignUp(eve)).status).toBe(403);
-    await Promise.all([allowEmail(" EVE@example.com "), allowEmail(eve.email)]);
-    expect(await removeEmail(eve.email)).toEqual({ removed: true, hasAccount: false });
-    expect((await trySignUp(eve)).status).toBe(403);
-    await allowEmail(eve.email);
-    expect((await trySignUp(eve)).status).toBe(201);
-    await expect(allowEmail("not an email")).rejects.toThrow();
-  });
-
-  test("removing an email does not lock out an account that exists", async () => {
-    const { token } = await signIn(ann);
-    expect(await removeEmail(ann.email)).toEqual({ removed: true, hasAccount: true });
-    expect(await accountForToken(token)).toMatchObject({ email: ann.email });
-    expect((await tryLogin(ann)).status).toBe(200);
-    expect(await listEmails()).toEqual([[ann.email, "account"], [bob.email, "may sign up"]]);
   });
 
   test("changes from another site are refused and change nothing", async () => {

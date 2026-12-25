@@ -9,8 +9,8 @@ export const POST = open(async (request) => {
   await limitTries(request, email);
   const account = await accountForPassword(email, password);
   if (!account) throw new ApiError("wrong_password");
-  // Only someone with the right password learns that the account is closed.
-  if (account.disabledAt) throw new ApiError("not_allowed");
+  // Only someone with the right password learns that the account is switched off.
+  if (account.disabledAt) throw new ApiError("account_disabled");
   await Promise.all([recordSignIn(account._id), clearTry(email, visitorAddress(request))]);
   return answerWithSession(request, account, 200);
 });

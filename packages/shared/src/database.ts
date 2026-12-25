@@ -29,16 +29,12 @@ export type SessionRecord = {
 /** Counts recent tries, to stop password guessing. The id and `about` are hashes, never an email or address. */
 export type SignInTryRecord = { _id: string; about: string; count: number; expiresAt: Date };
 
-/** An email that may create an account. The id is the email, in lower case. */
-export type AllowedEmailRecord = { _id: string; addedAt: Date };
-
 export type Database = {
   client: MongoClient;
   db: Db;
   accounts: Collection<AccountRecord>;
   sessions: Collection<SessionRecord>;
   signInTries: Collection<SignInTryRecord>;
-  allowedEmails: Collection<AllowedEmailRecord>;
 };
 
 async function connect(): Promise<Database> {
@@ -52,7 +48,6 @@ async function connect(): Promise<Database> {
     const accounts = db.collection<AccountRecord>("accounts");
     const sessions = db.collection<SessionRecord>("sessions");
     const signInTries = db.collection<SignInTryRecord>("signInTries");
-    const allowedEmails = db.collection<AllowedEmailRecord>("allowedEmails");
     // Creating an index that already exists does nothing.
     await Promise.all([
       accounts.createIndex({ email: 1 }, { unique: true }),
@@ -61,7 +56,7 @@ async function connect(): Promise<Database> {
       sessions.createIndex({ accountId: 1 }),
       signInTries.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     ]);
-    return { client, db, accounts, sessions, signInTries, allowedEmails };
+    return { client, db, accounts, sessions, signInTries };
   } catch (error) {
     await client.close();
     throw error;

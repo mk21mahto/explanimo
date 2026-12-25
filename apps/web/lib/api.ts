@@ -10,7 +10,7 @@ const errors = {
   invalid_request: [400, "Something in this request is missing or wrong.", false],
   signed_out: [401, "You are signed out. Please sign in again.", false],
   wrong_password: [401, "The email or password is not right.", false],
-  not_allowed: [403, "Explanimo is not open to this email.", false],
+  account_disabled: [403, "This account is switched off.", false],
   wrong_origin: [403, "This request came from another site.", false],
   email_taken: [409, "This email already has an account. Log in instead.", false],
   too_many_tries: [429, "Too many tries. Please wait a few minutes.", true],

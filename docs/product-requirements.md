@@ -100,10 +100,10 @@ Numbers such as scene counts, waiting times and retry counts are proposed starti
 
 **What it does**
 
-- The user signs in with an email and a password. Only emails on the allowed list can create an account.
+- The user signs in with an email and a password. Any email can create an account.
 - After 5 wrong passwords, sign-in waits up to 15 minutes.
 - One account belongs to one person. Nobody else can open that account, its dashboard, its videos or its Instagram connection.
-- The app supports separate accounts from the start, but only Micky’s is active in V1. Friends can be added later, each with their own account and dashboard. The sign-up page works only for emails on the allowed list.
+- The app supports separate accounts from the start, but only Micky’s is active in V1. Friends can be added later, each with their own account and dashboard. The sign-up page takes any email, because Micky keeps the app private.
 - Accounts have no monthly limit.
 - Every page and file except the sign-in page requires sign-in.
 - A session lasts 30 days on a trusted device. Signing out ends it at once.
@@ -114,7 +114,7 @@ Numbers such as scene counts, waiting times and retry counts are proposed starti
 
 | Situation | What happens |
 | --- | --- |
-| Someone without an active account signs in or signs up | The app says it is not open to them. No account is created, and nothing is shown |
+| Someone signs in to an account that is switched off | The app says that the account is switched off, and nothing else is shown |
 | Wrong email or password | The app says that one of them is not right, without saying which. The user can try again |
 | Forgotten password | It is reset with a command on the computer that holds the project, because V1 sends no emails |
 | Session ends while editing | Work is already saved. After sign-in, the user returns to the same page |
@@ -520,7 +520,7 @@ These are proposed targets, to be adjusted after the first sample videos.
 - [ ] Interrupt a post after it is sent and confirm that it appears only once.
 - [ ] Remove the app’s access on Instagram, then reconnect and post.
 - [ ] Edit an approved video and confirm that it needs approval again before posting.
-- [ ] Try to sign up with an email that is not on the allowed list, and confirm that it is not let in.
+- [ ] Switch a second test account off, and confirm that it is signed out and not let in.
 - [ ] Use a second test account and confirm that neither account can open the other’s videos, files or Instagram connection.
 - [ ] Restore a deleted video, and restore the database from a copy.
 

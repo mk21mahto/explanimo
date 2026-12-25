@@ -4,7 +4,7 @@ import { database, type AccountRecord } from "./database.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { forgetTries } from "./sign-in-tries.ts";
 
-/** Creates an account. The caller first checks that the email is allowed. An email that is taken gives `undefined`. */
+/** Creates an account. An email that is taken gives `undefined`. */
 export async function createAccount({ name, email, password, timeZone = "UTC" }: SignUpRequest) {
   const { accounts } = await database();
   if (await accounts.findOne({ email })) return undefined;

@@ -53,11 +53,10 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 
 ## Creating your account
 
-1. In the project folder, run `npm run account -- allow <email>` with your own email.
-2. Start `npm run dev` and open http://localhost:3000. A phone on the same Wi-Fi works too.
-3. Press "Create an account", and choose a password with at least 12 characters.
+1. Start `npm run dev` and open http://localhost:3000. A phone on the same Wi-Fi works too.
+2. Press "Create an account". Any email works, and the password needs at least 12 characters.
 
-Do this before the app goes online. Emails are not checked, so on a public address someone else who knows an allowed email could sign up with it first.
+The app is meant to stay private. If it ever goes online, sign-up needs a limit first.
 
 `ALLOWED_EMAILS` and the two `GOOGLE_` lines in `.env.local` are no longer used and can be deleted.
 
@@ -81,6 +80,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **25 December 2026:** The list of allowed emails was removed, so any email can create an account. Micky keeps the app private.
 - **25 December 2026:** The list of allowed emails moved from `.env.local` into the database, because Micky chose that. One command adds a person, without a restart.
 - **25 December 2026:** Google sign-in replaced with email and password, because Micky prefers it. The design documents were updated, but two of their pictures still show Google.
 - **25 December 2026:** Sign-in backend built, before the drawing test, because Micky asked for it. The database design gained a mark for disabled accounts.
