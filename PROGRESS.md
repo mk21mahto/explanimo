@@ -48,7 +48,6 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 
 ## Waiting for Micky
 
-- Later, the three keys for step 1 in `.env.local`.
 - Do the screens look right on your own phone?
 
 ## Creating your account
@@ -68,9 +67,9 @@ Fill these in `.env.local`, never in chat. All of them are free for the planned 
 
 | Step | Name | What it is for | Where to get it |
 | --- | --- | --- | --- |
-| 1 | `GEMINI_API_KEY` | AI writing | [Google AI Studio](https://aistudio.google.com/apikey) |
-| 1 | `TRIGGER_SECRET_KEY` | Runs the slow jobs | [Trigger.dev](https://cloud.trigger.dev), API keys page, Development. New keys expire after 90 days unless another date is chosen |
-| 1 | `TRIGGER_PROJECT_REF` | Names the Trigger.dev project | Trigger.dev, project settings |
+| 1 | `GEMINI_API_KEY` | AI writing | [Google AI Studio](https://aistudio.google.com/apikey). Filled in and accepted |
+| 1 | `TRIGGER_SECRET_KEY` | Runs the slow jobs | [Trigger.dev](https://cloud.trigger.dev), API keys page, Development. New keys expire after 90 days unless another date is chosen. Filled in and tested |
+| 1 | `TRIGGER_PROJECT_REF` | Names the Trigger.dev project | Trigger.dev, project settings. Filled in and the format is right. Fully tested when the first task runs |
 | 2 | `MONGODB_URI` | Database | [MongoDB Atlas](https://cloud.mongodb.com), free cluster, Connect. Filled in and tested |
 | 2 | `BLOB_READ_WRITE_TOKEN` | Stores videos and sound | [Vercel](https://vercel.com/dashboard/stores), Blob store |
 | 6 | `META_APP_ID`, `META_APP_SECRET` | Posts to Instagram | [Meta for Developers](https://developers.facebook.com/apps) |
@@ -80,6 +79,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **25 December 2026:** Gemini and Trigger.dev keys tested. Gemini 3.5 Flash answered. Gemini 3.8 Flash, the planned model, was overloaded or did not answer, so it must be tried again before step 1 depends on it.
 - **25 December 2026:** Two small sign-in problems from the first manual test fixed: a clearer message for a wrong email, and sign-ups no longer use up password tries. Both fixes passed code review and a second manual test. The limit of 30 sign-ups in 15 minutes was checked only by an automatic test.
 - **25 December 2026:** Micky set the working order: code review, manual test, progress report, then push.
 - **25 December 2026:** The list of allowed emails was removed, so any email can create an account. Micky keeps the app private.
