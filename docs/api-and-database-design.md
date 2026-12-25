@@ -32,6 +32,7 @@ Every record also has an `_id`. A question mark after a field name means it can 
 | `defaults` | object | `voice` (`af_heart`), `targetSeconds` (30, 60 or 90) |
 | `pronunciations` | list | `word` and `say` pairs, up to 200, used in every new video |
 | `name` | text | From Google, shown in the menu |
+| `disabledAt?` | date | Only present when the account is switched off. It then cannot sign in, and its sessions end |
 | `lastSignInAt` | date | Shown in Settings |
 | `createdAt`, `updatedAt` | date |  |
 
@@ -187,6 +188,7 @@ The most important rules are enforced by the database itself, so a bug in the ap
 | accounts | `googleId` | Unique | Sign-in |
 | sessions | `tokenHash` | Unique | Checking the cookie |
 | sessions | `expiresAt` | Deletes when expired | Automatic sign-out |
+| sessions | `accountId` | Normal | Ending every session of a disabled account |
 | videos | `accountId`, `updatedAt` (newest first) | Normal | Dashboard |
 | videos | `accountId`, `status`, `updatedAt` | Normal | Dashboard filter |
 | videos | `accountId`, `requestId` | Unique | A double click makes one video |
@@ -300,6 +302,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 
 - **Address and format.** Everything sits under `/api` and speaks JSON. Dates look like `2026-12-27T17:00:00Z`, and ids are 24 letters and digits.
 - **Sign-in.** Every endpoint except the two Google sign-in ones needs the `explanimo_session` cookie. Without it the answer is `401`.
+- **Disabled accounts.** Every request also checks that the account is not switched off and that its email is still on the list of allowed emails. Otherwise all its sessions end and the answer is `401`.
 - **Changes from other sites.** Any request that changes something is refused with `403` unless it comes from the app’s own address.
 - **Ownership.** Someone else’s record answers `404`, as if it did not exist. Versions, messages, jobs and posts are checked through the video they belong to.
 - **Checking.** Zod checks every request. Unknown fields are refused, so typing mistakes show up early.
@@ -326,7 +329,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 | 400 | `invalid_request` | A field is missing or wrong. `field` names it |
 | 401 | `signed_out` | No session, or it has expired |
 | 401 | `sign_in_failed` | Google sign-in was cancelled or could not be confirmed |
-| 403 | `not_allowed` | This email is not on the list of allowed emails. Nothing is saved |
+| 403 | `not_allowed` | This email is not on the list of allowed emails, or the account is switched off. Nothing is saved |
 | 403 | `wrong_origin` | The request came from another site |
 | 404 | `not_found` | No such record, or it is in the bin |
 | 409 | `save_conflict` | A newer save exists. The answer includes the newest version |
@@ -350,8 +353,8 @@ The error column lists only what is special to that endpoint. The general errors
 
 | Endpoint | Request | Answer | Special errors |
 | --- | --- | --- | --- |
-| `GET /api/auth/google` | None | `302` to Google’s sign-in page |  |
-| `GET /api/auth/google/callback` | `code`, `state` from Google | `302` to the dashboard, and sets the cookie. The first sign-in creates the account | `sign_in_failed`, `not_allowed`, shown on the sign-in page |
+| `GET /api/auth/google` | `next?` (the page to return to), `timeZone?` (for a new account) | `307` to Google’s sign-in page |  |
+| `GET /api/auth/google/callback` | `code`, `state` from Google | `307` to the dashboard or the `next` page, and sets the cookie. The first sign-in creates the account | `sign_in_failed`, `not_allowed`, shown on the sign-in page |
 | `POST /api/auth/logout` | None | `204`, and clears the cookie |  |
 | `GET /api/me` | None | `200` `account` |  |
 | `PATCH /api/me` | `timeZone?`, `defaults?`, `pronunciations?` | `200` `account` |  |
@@ -553,6 +556,7 @@ This document is the more exact one, so it wins where the two differ.
 - **Files.** Links now come from the version (`/api/versions/[id]/files`), because there is no separate file collection.
 - **Posts.** Approving a video creates a draft post. “Post now” is its own endpoint with clear errors. Micky left scheduling out of V1, so it has no endpoints or fields yet.
 - **Chat changes.** Confirm and dismiss were added, because the requirements ask for one confirmation before a finished video is rebuilt.
+- **Switched-off accounts.** `disabledAt` was added on 25 December 2026, because Micky asked for protection against disabled accounts. There is no screen for it in V1. `npm run account` switches an account off or on.
 - **Added endpoints.** Account settings, message history, version list, editable copy, service check, freeing storage and resolving an unclear post.
 
 ## Open points

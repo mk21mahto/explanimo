@@ -10,7 +10,8 @@
     "start": "npm run start -w @explanimo/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
-    "check:keys": "node --env-file-if-exists=.env.local scripts/check-keys.mts"
+    "check:keys": "node --env-file-if-exists=.env.local scripts/check-keys.mts",
+    "account": "node --env-file-if-exists=.env.local scripts/account.mts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

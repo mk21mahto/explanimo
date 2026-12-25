@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireAccount } from "@/lib/account";
 
 const video = "/videos/headphones";
 const groups: [string, [string, string][]][] = [
@@ -13,7 +14,8 @@ const groups: [string, [string, string][]][] = [
 ];
 
 /** A list of every approved screen, for looking at them one by one. Removed before release. */
-export default function ScreensPage() {
+export default async function ScreensPage() {
+  await requireAccount();
   return (
     <main className="mx-3 my-3 max-w-[760px] rounded-2xl bg-white px-4 py-6 md:mx-auto md:my-[18px] md:px-[42px] md:py-10 shadow-panel">
       <h1 className="text-[32px] lg:text-[42px] leading-tight">All 20 screens</h1>

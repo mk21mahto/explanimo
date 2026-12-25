@@ -3,7 +3,7 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 25 December 2026
-**Now:** every screen works on phones, tablets and computers. The next step needs three keys from Micky.
+**Now:** the sign-in backend is built and tested. It needs two Google keys and the allowed email from Micky before anyone can sign in.
 
 ## Done
 
@@ -19,18 +19,19 @@ This is the one report for the whole project. It is updated at the end of every 
 | Phone and tablet layout | All 20 screens fit phones from 320 pixels wide, tablets and computers. Checked in Chrome, not yet on a real iPhone |
 | GitHub repository | [mk21mahto/explanimo](https://github.com/mk21mahto/explanimo), public |
 | Design documents in the repository | [Three documents with eight diagrams](docs/README.md) |
-| Database access | The MongoDB login works from the Mac. The app itself does not use the database yet |
+| Database access | The MongoDB login works from the Mac, and the app saves accounts and sessions there |
+| Sign-in backend | New accounts, Google sign-in, 30-day sessions, sign-out, and blocking of disabled accounts. Tested on the real database with a stand-in for Google, so the real Google page is not tried yet |
 | Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
 
 ## Next
 
-The order below comes from the system design. It is a proposal until Micky confirms it. Each step will be split into smaller pieces.
+The order below comes from the system design. Micky moved sign-in ahead of step 1 on 25 December 2026. Each step will be split into smaller pieces.
 
 | Step | What is built | Finished when | State |
 | --- | --- | --- | --- |
 | 0. Scaffold and layout | App skeleton, key list, this report, every screen with sample data | Micky can click through the whole app | Built, waiting for Micky's look |
 | 1. Worker and drawing test | The sample pipeline on Trigger.dev, with Gemini planning the drawings | Three new topics look good, and the cost per video is known | Not started |
-| 2. Foundation | Google sign-in, dashboard, saving | Work survives closing the browser | Not started |
+| 2. Foundation | Google sign-in, dashboard, saving | Work survives closing the browser | Sign-in built, waiting for the Google keys. Saving videos is not started |
 | 3. Storyboard | Idea chat, storyboard, editing | An idea becomes an approved storyboard | Not started |
 | 4. Video | The full video job, preview, download | A 90-second video is made without help | Not started |
 | 5. Changes | Chat changes, versions, undo | One scene changes and the others stay the same | Not started |
@@ -39,16 +40,31 @@ The order below comes from the system design. It is a proposal until Micky confi
 
 ## What is still pretend
 
-- Nothing is saved. Reloading the page brings the sample data back.
-- Sign-in lets everyone through, and posting sends nothing to Instagram.
+- Videos and settings are not saved. The account settings can be saved through the API, but the Settings screen does not use it yet. Reloading the page brings the sample data back.
+- Until the Google keys are filled in, `npm run dev` shows the sample screens without sign-in. A released app always asks for it.
+- Posting sends nothing to Instagram.
 - AI answers, video progress and usage numbers are samples. There is no sound and no video file yet.
 - The photos are cut out of the approved pictures, so they look a little soft. Sharper ones are needed before release.
 
 ## Waiting for Micky
 
-- The three keys for step 1 in `.env.local`, listed below.
-- Is step 1 the right next step?
+- The Google keys and the allowed email for sign-in. The steps are below.
+- Later, the three keys for step 1 in `.env.local`.
 - Do the screens look right on your own phone?
+
+## Setting up Google sign-in
+
+It is free and needs no payment card.
+
+1. Open the [Google Auth Platform](https://console.cloud.google.com/auth/overview) and create a project named Explanimo.
+2. Press "Get started". Type Explanimo as the app name, choose your email, and choose "External" as the audience.
+3. Open "Clients", press "Create client" and choose "Web application".
+4. Under "Authorized redirect URIs", add exactly `http://localhost:3000/api/auth/google/callback`.
+5. Copy the client ID and the client secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.local`.
+6. Type your own Google email after `ALLOWED_EMAILS=` in the same file.
+7. Restart `npm run dev`, open http://localhost:3000 and sign in. If Google says the app is only for test users, open "Audience" and add your email there.
+
+Google does not accept a home Wi-Fi address, so signing in on a phone has to wait until the app is on Vercel. The Vercel address is then added in step 4 too.
 
 ## Keys
 
@@ -70,6 +86,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **25 December 2026:** Sign-in backend built, before the drawing test, because Micky asked for it. The database design gained a mark for disabled accounts.
 - **25 December 2026:** MongoDB connection tested. A small test record was saved, read back and removed.
 - **24 December 2026:** Every screen now works on phones, because Micky asked for it. Before this, V1 was planned for computers only, so the design documents were updated too.
 - **24 December 2026:** The three design documents and their diagrams were added to `docs`. This was the first work to go through the new `dev` branch.

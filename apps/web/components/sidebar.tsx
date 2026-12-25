@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function Sidebar() {
+export function Sidebar({ name }: { name: string }) {
+  const words = name.split(/\s+/).filter(Boolean);
+  const initials = [words[0], words.length > 1 ? words.at(-1) : ""].map((word) => [...(word ?? "")][0] ?? "").join("").toUpperCase();
   const inSettings = usePathname().startsWith("/settings");
   const item = (active: boolean) => (active ? "text-brand" : "text-muted hover:text-ink");
   return (
@@ -13,7 +15,7 @@ export function Sidebar() {
         <Link href="/" aria-current={inSettings ? undefined : "page"} className={item(!inSettings)}>Videos</Link>
         <Link href="/settings" aria-current={inSettings ? "page" : undefined} className={item(inSettings)}>Settings</Link>
       </nav>
-      <span className="grid size-7 shrink-0 lg:mt-auto place-items-center rounded-full border border-line bg-white text-xs font-medium">MK</span>
+      <span title={name} className="grid size-7 shrink-0 lg:mt-auto place-items-center rounded-full border border-line bg-white text-xs font-medium">{initials}</span>
     </aside>
   );
 }

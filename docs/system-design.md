@@ -267,6 +267,7 @@ Micky decided to leave scheduled posts out of V1. The 30-minute check still find
 - **Everything is private.** Every request is checked against the account that is signed in. Someone else’s video, file or post answers “not found”.
 - **Own Instagram.** Each account connects its own Instagram and can post only there.
 - **Who can sign in.** The app supports many accounts from the start, but only Micky’s is active in V1. A list of allowed emails sits in Vercel’s settings. Anyone else sees a short message, and nothing about them is saved.
+- **Switching an account off.** A disabled account is signed out everywhere and cannot sign in until it is enabled. Taking an email off the list has the same effect at that person’s next request.
 - **No monthly limits.** Accounts have no video limit. Only the free plans’ own limits apply, and all accounts share those.
 
 The technical protections are:

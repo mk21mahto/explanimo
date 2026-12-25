@@ -1,3 +1,3 @@
 # Services
 
-One file for each outside service: Gemini, Google sign-in and Instagram. Empty until build step 1.
+One file for each outside service. Google sign-in is in `src/google.ts`. Gemini and Instagram come in their own build steps.

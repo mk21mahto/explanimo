@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { instagramName } from "@/lib/sample-data";
 import { useStudio } from "@/lib/studio";
-import { Bar, Button, ButtonLink, LengthPicker, PlayVoice } from "./ui";
+import { Bar, Button, LengthPicker, PlayVoice } from "./ui";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -23,13 +23,20 @@ function Usage({ text, value, children }: { text: string; value: number; childre
   );
 }
 
-export function Settings({ show }: { show?: string | string[] }) {
+export function Settings({ show, email }: { show?: string | string[]; email: string }) {
   const studio = useStudio();
   const [connectedHere, setConnectedHere] = useState(false);
   const connected = studio.connected && (show !== "not-connected" || connectedHere);
   const [length, setLength] = useState(60);
   const [words, setWords] = useState([["Kokoro", "ko-ko-ro"], ["GIF", "jif"]]);
   const [adding, setAdding] = useState(false);
+
+  async function signOut() {
+    const answer = await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    // 401 means the session had already ended.
+    if (answer?.ok || answer?.status === 401) window.location.assign("/login");
+    else studio.notify("You are still signed in. Please try signing out again.");
+  }
 
   return (
     <div className="max-w-[745px]">
@@ -94,7 +101,7 @@ export function Settings({ show }: { show?: string | string[] }) {
       </Section>
 
       <Section title="Account">
-        <div className="flex items-center justify-between gap-4">you@example.com <ButtonLink look="link" className="!text-muted" href="/login">Sign out</ButtonLink></div>
+        <div className="flex items-center justify-between gap-4"><span className="min-w-0 break-words">{email}</span> <Button look="link" className="!text-muted" onClick={signOut}>Sign out</Button></div>
       </Section>
     </div>
   );
