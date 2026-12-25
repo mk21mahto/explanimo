@@ -2,7 +2,7 @@
 
 This is the one report for the whole project. It is updated at the end of every step.
 
-**Last updated:** 24 December 2026
+**Last updated:** 25 December 2026
 **Now:** every screen works on phones, tablets and computers. The next step needs three keys from Micky.
 
 ## Done
@@ -19,6 +19,7 @@ This is the one report for the whole project. It is updated at the end of every 
 | Phone and tablet layout | All 20 screens fit phones from 320 pixels wide, tablets and computers. Checked in Chrome, not yet on a real iPhone |
 | GitHub repository | [mk21mahto/explanimo](https://github.com/mk21mahto/explanimo), public |
 | Design documents in the repository | [Three documents with eight diagrams](docs/README.md) |
+| Database access | The MongoDB login works from the Mac. The app itself does not use the database yet |
 | Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
 
 ## Next
@@ -58,7 +59,7 @@ Fill these in `.env.local`, never in chat. All of them are free for the planned 
 | 1 | `GEMINI_API_KEY` | AI writing | [Google AI Studio](https://aistudio.google.com/apikey) |
 | 1 | `TRIGGER_SECRET_KEY` | Runs the slow jobs | [Trigger.dev](https://cloud.trigger.dev), API keys page, Development. New keys expire after 90 days unless another date is chosen |
 | 1 | `TRIGGER_PROJECT_REF` | Names the Trigger.dev project | Trigger.dev, project settings |
-| 2 | `MONGODB_URI` | Database | [MongoDB Atlas](https://cloud.mongodb.com), free cluster, Connect |
+| 2 | `MONGODB_URI` | Database | [MongoDB Atlas](https://cloud.mongodb.com), free cluster, Connect. Filled in and tested |
 | 2 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google | [Google Cloud](https://console.cloud.google.com/apis/credentials), OAuth client |
 | 2 | `ALLOWED_EMAILS` | Who may sign in. Not a key | Typed by Micky |
 | 2 | `BLOB_READ_WRITE_TOKEN` | Stores videos and sound | [Vercel](https://vercel.com/dashboard/stores), Blob store |
@@ -69,6 +70,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **25 December 2026:** MongoDB connection tested. A small test record was saved, read back and removed.
 - **24 December 2026:** Every screen now works on phones, because Micky asked for it. Before this, V1 was planned for computers only, so the design documents were updated too.
 - **24 December 2026:** The three design documents and their diagrams were added to `docs`. This was the first work to go through the new `dev` branch.
 - **24 December 2026:** Code pushed to [GitHub](https://github.com/mk21mahto/explanimo). Micky made the repository public, so nothing private may be committed.
