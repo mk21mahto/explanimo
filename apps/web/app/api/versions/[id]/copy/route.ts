@@ -7,6 +7,7 @@ export const POST = signedIn(async (_request, account, { params }: RouteContext<
   const found = await findVersion(account._id, (await params).id);
   if (!found) throw new ApiError("not_found");
   if (found.version.state !== "locked") throw new ApiError("wrong_status");
+  if (found.video.status === "creating") throw new ApiError("job_running");
   const copy = await copyVersion(found.version);
   if (!copy) throw new ApiError("not_found");
   return NextResponse.json({ version: toVersion(copy) }, { status: 201 });

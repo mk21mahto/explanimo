@@ -3,7 +3,7 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 26 December 2026
-**Now:** an idea becomes a storyboard that can be edited and approved. Micky made the first one with real AI answers. Next comes the voice and the finished video.
+**Now:** an approved storyboard becomes a finished video with voice and captions. Micky made the first one, about Barcelona, and likes it. Next comes the download button.
 
 ## Done
 
@@ -24,6 +24,7 @@ This is the one report for the whole project. It is updated at the end of every 
 | Drawings planned by AI | Gemini places ready-made animated parts, and the app checks every plan and sends mistakes back. Micky is happy with how the test drawings look |
 | New video screen | The topic is on the left and three ideas are on the right. A click on an idea starts the storyboard |
 | Storyboard | Written by Gemini and saved in the database, with moving previews without sound. It can be edited, saves by itself, and is locked when approved |
+| Finished video | Made on this Mac from an approved storyboard, with the Heart voice, drawings that follow the spoken words, and captions. The app shows the progress and plays the result. It can be cancelled and tried again |
 | Dashboard | Starts empty, and shows a video once an idea was picked for it |
 | Working order | Every change gets a code review and a manual test before it is committed. Written in [CLAUDE.md](CLAUDE.md) |
 | Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
@@ -35,10 +36,10 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 | Step | What is built | Finished when | State |
 | --- | --- | --- | --- |
 | 0. Scaffold and layout | App skeleton, key list, this report, every screen with sample data | Micky can click through the whole app | Built, waiting for Micky's look |
-| 1. Worker and drawing test | The sample pipeline on Trigger.dev, with Gemini planning the drawings | Three new topics look good, and the cost per video is known | Drawings approved. The worker on Trigger.dev is not started |
+| 1. Worker and drawing test | The sample pipeline on Trigger.dev, with Gemini planning the drawings | Three new topics look good, and the cost per video is known | Drawings approved. The worker runs on this Mac instead, which costs nothing. Trigger.dev is only needed if the app goes online |
 | 2. Foundation | Email and password sign-in, dashboard, saving | Work survives closing the browser | Built. Videos and storyboards are saved. Settings are not saved yet |
 | 3. Storyboard | Idea chat, storyboard, editing | An idea becomes an approved storyboard | Built. Changing the storyboard by chat comes with step 5 |
-| 4. Video | The full video job, preview, download | A 90-second video is made without help | Not started |
+| 4. Video | The full video job, preview, download | A 90-second video is made without help | Video and preview built. Micky made a video from a storyboard of about 60 seconds. Download is next. 90 seconds are not tested yet |
 | 5. Changes | Chat changes, versions, undo | One scene changes and the others stay the same | Not started |
 | 6. Instagram | Connect, and post now | An approved video appears on Instagram once | Not started |
 | 7. Final checks | Every test in the requirements | All tests pass | Not started |
@@ -46,20 +47,26 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 ## What is still pretend
 
 - Settings are not saved. The API can save them, but the Settings screen does not use it yet.
-- The Creating, Review and Post screens still show sample data.
+- The Post screen still shows sample data. On the Review screen, changes by chat, earlier versions and the download are not built.
 - Posting sends nothing to Instagram.
-- Video progress and usage numbers are samples. There is no sound and no video file yet.
+- Usage numbers are samples.
 - The photos are cut out of the approved pictures, so they look a little soft. Sharper ones are needed before release.
 
 ## Known points
 
-Found in the code review of 26 December 2026. None of them is urgent.
+Found in the code reviews and tests of 26 December 2026. None of them is urgent.
 
 - An idea can still be changed while its storyboard is being written. If an answer gets lost, two ideas can get mixed.
 - If the answer with the first ideas gets lost and the topic is then changed, the old topic can get mixed with the new idea.
 - Topics without a chosen idea count among the 30 newest videos that Gemini is told about (`chat/route.ts` calls `listVideos` without `chosen: true`).
 - The dashboard shows only the newest 30 videos and does not say so.
 - Gemini 3.8 Flash often stays silent for a minute. The app then asks 3.5 Flash, so a storyboard can take a few minutes.
+- The dashboard does not look for jobs that died. Such a video says "Creating" there until it is opened, or until another video is made.
+- If the Mac really sleeps while a video is made, the person only reads "Something went wrong on our side". A clearer message would help.
+- If the real voice is longer than 99 seconds although the estimate fitted, the page still offers "Try again", but only "Edit the storyboard" helps.
+- If starting the video fails after the storyboard was locked, the storyboard still looks editable until the page is loaded again.
+- Old videos and voices in `data/files` are never deleted.
+- If the worker is killed in the middle of a video, its hidden Chrome and its temporary folder stay behind.
 
 ## Waiting for Micky
 
@@ -83,17 +90,19 @@ Fill these in `.env.local`, never in chat. All of them are free for the planned 
 | Step | Name | What it is for | Where to get it |
 | --- | --- | --- | --- |
 | 1 | `GEMINI_API_KEY` | AI writing | [Google AI Studio](https://aistudio.google.com/apikey). Filled in and accepted |
-| 1 | `TRIGGER_SECRET_KEY` | Runs the slow jobs | [Trigger.dev](https://cloud.trigger.dev), API keys page, Development. New keys expire after 90 days unless another date is chosen. Filled in and tested |
-| 1 | `TRIGGER_PROJECT_REF` | Names the Trigger.dev project | Trigger.dev, project settings. Filled in and the format is right. Fully tested when the first task runs |
+| 1 | `TRIGGER_SECRET_KEY` | Not used for now. Would run the slow jobs online | [Trigger.dev](https://cloud.trigger.dev), API keys page, Development. New keys expire after 90 days unless another date is chosen. Filled in and tested |
+| 1 | `TRIGGER_PROJECT_REF` | Not used for now. Names the Trigger.dev project | Trigger.dev, project settings. Filled in and the format is right. Fully tested when the first task runs |
 | 2 | `MONGODB_URI` | Database | [MongoDB Atlas](https://cloud.mongodb.com), free cluster, Connect. Filled in and tested |
-| 2 | `BLOB_READ_WRITE_TOKEN` | Stores videos and sound | [Vercel](https://vercel.com/dashboard/stores), Blob store |
+| 2 | `BLOB_READ_WRITE_TOKEN` | Not used for now. Would store videos and sound online | [Vercel](https://vercel.com/dashboard/stores), Blob store |
 | 6 | `META_APP_ID`, `META_APP_SECRET` | Posts to Instagram | [Meta for Developers](https://developers.facebook.com/apps) |
 | 6 | `TOKEN_ENCRYPTION_KEY` | Protects the saved Instagram access | Made on the Mac with `openssl rand -base64 32` |
 
-The voice (Kokoro) and the video maker (Remotion) need no key.
+The voice (Kokoro) and the video maker (Remotion) need no key. The voice is installed once with `npm run voice:setup`.
 
 ## Log
 
+- **26 December 2026:** The video step passed the code review, the tests, and a check by hand of making, cancelling, failing, trying again and editing. In a 35-second sample, the captions were within 0.04 seconds of the voice at the 13 places that could be measured. Making it took under 2 minutes. No Gemini requests were used.
+- **26 December 2026:** Micky chose to keep the voice and the videos on this Mac instead of in the cloud.
 - **26 December 2026:** The first real storyboard failed, because Gemini did not answer within 60 seconds and the connection was cut. Answers are now read piece by piece, and a silent model is skipped. Micky's next try in the app worked.
 - **26 December 2026:** Ideas, storyboards and drawings passed the code review and all tests. The storyboard was clicked through on 25 December at computer and phone size with saved answers. Changes to `gemini.ts` since then were checked by tests, and by Micky's own storyboard except for one small last fix.
 - **25 December 2026:** Micky asked for a simpler start: an empty dashboard, and a New video screen with the topic on the left and three ideas on the right. The database was emptied.

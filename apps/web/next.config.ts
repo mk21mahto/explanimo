@@ -9,6 +9,8 @@ const root = path.join(import.meta.dirname, "../..");
 // Next.js only looks for .env.local in its own folder, but ours sits in the project root.
 const envFile = path.join(root, ".env.local");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
+// Built code no longer knows the folder it came from, so it is told where videos and sounds are kept.
+process.env.EXPLANIMO_DATA ||= path.join(root, "data");
 
 const nextConfig: NextConfig = {
   turbopack: { root },

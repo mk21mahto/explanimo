@@ -5,13 +5,16 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Video as SavedVideo } from "@explanimo/shared/video-rules";
 import { statusNames, type Status, type Video } from "@/lib/sample-data";
-import { timeAgo, videoLink } from "@/lib/video";
+import { savedLink, timeAgo } from "@/lib/video";
 import { SceneArt } from "./scene-frame";
 import { ButtonLink, Dot } from "./ui";
 
-/** The person's own videos as cards. So far they have an idea or a storyboard. */
-const toCard = ({ id, title, status, idea, updatedAt }: SavedVideo): Video => ({
-  id, title, topic: idea.topic, status: status === "idea" ? "idea" : "storyboard", when: timeAgo(updatedAt), angles: [], scenes: [], caption: "", hashtags: "",
+type Card = Pick<Video, "id" | "title" | "status" | "when"> & { link: string; picture?: string };
+
+/** The person's own videos as cards. A finished one shows its first scene. */
+const toCard = ({ id, title, status, versionId, updatedAt }: SavedVideo): Card => ({
+  id, title, status: status === "publishing" ? "ready" : status, when: timeAgo(updatedAt), link: savedLink({ id, status }),
+  ...(status === "ready" && versionId && { picture: `/api/versions/${versionId}/files/thumbnail.jpg` }),
 });
 
 export function Dashboard({ saved, approved }: { saved: SavedVideo[]; approved: string[] }) {
@@ -20,6 +23,7 @@ export function Dashboard({ saved, approved }: { saved: SavedVideo[]; approved: 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status | "all">("all");
 
+  const broken = videos.find(({ status }) => status === "needs_attention");
   const waiting = videos.find(({ id, status }) => status === "storyboard" && !approved.includes(id));
   const found = videos.filter((video) =>
     (status === "all" || video.status === status) && video.title.toLowerCase().includes(search.trim().toLowerCase()));
@@ -29,11 +33,18 @@ export function Dashboard({ saved, approved }: { saved: SavedVideo[]; approved: 
       <h1 className="text-[32px] lg:text-[42px] leading-tight">What do you want to explain?</h1>
       <ButtonLink href="/videos/new/idea" className="mt-6 self-start">New video</ButtonLink>
 
+      {broken && (
+        <p className="mt-6 flex items-center gap-3 text-[13px] max-lg:[&>a]:py-2.5 text-muted">
+          <Dot />
+          {broken.title} could not be finished
+          <Link href={broken.link} className="font-medium text-brand hover:underline">Open</Link>
+        </p>
+      )}
       {waiting && (
         <p className="mt-6 flex items-center gap-3 text-[13px] max-lg:[&>a]:py-2.5 text-muted">
           <Dot />
           {waiting.title} is ready for your approval
-          <Link href={videoLink(waiting)} className="font-medium text-brand hover:underline">Review</Link>
+          <Link href={waiting.link} className="font-medium text-brand hover:underline">Review</Link>
         </p>
       )}
 
@@ -66,12 +77,15 @@ export function Dashboard({ saved, approved }: { saved: SavedVideo[]; approved: 
   );
 }
 
-function VideoCard({ video }: { video: Video }) {
+function VideoCard({ video }: { video: Card }) {
   return (
     <li className="relative rounded-[10px] border border-line transition-shadow hover:shadow-panel">
-      <Link href={videoLink(video)} className="block overflow-hidden rounded-[9px]">
-        <div className="grid aspect-[407/184] place-items-center overflow-hidden bg-field">
-          <SceneArt art="blank" className="h-3/4" />
+      <Link href={video.link} className="block overflow-hidden rounded-[9px]">
+        <div className="relative grid aspect-[407/184] place-items-center overflow-hidden bg-field">
+          {video.picture
+            // The picture is private and small, so Next.js does not need to change it.
+            ? <img src={video.picture} alt="" className="absolute inset-0 size-full object-cover object-[50%_43%]" />
+            : <SceneArt art="blank" className="h-3/4" />}
         </div>
         <div className="flex min-h-12 items-center gap-3 px-[18px] py-2 max-lg:flex-wrap max-lg:gap-y-1 max-lg:py-3 text-[13px] text-muted">
           <h3 className="mr-auto text-[15px] text-ink max-lg:w-full">{video.title}</h3>

@@ -92,7 +92,7 @@ A version holds the content (what Micky approves) and the results (what the work
 | `claims` | list | `id`, `sceneId`, `text`, `reason`, and `state` (`open`, `checked`, `removed`) |
 | `estimatedSeconds` | number | From the word count: 2.5 words a second, and at least 3 seconds for each scene |
 | `lockedAt?`, `approvedAt?` | date | Storyboard approved, then video approved |
-| `result?` | object | `videoFile`, `thumbnailFile`, `bytes`, `seconds`, `renderedAt`, `filesRemovedAt?` |
+| `result?` | object | `videoFile`, `thumbnailFile`, `bytes`, `seconds`, `sceneTimes` (`sceneId`, `start`, `end`), `renderedAt`, `filesRemovedAt?`. An editable copy starts without it |
 | `checks?` | object | `length`, `size`, `sound`, `picture`, each passed or not |
 | `createdAt`, `updatedAt` | date |  |
 
@@ -129,6 +129,7 @@ Each entry in `scenes`:
 | `cancelRequested` | yes or no | The worker checks this between steps |
 | `triggerRunId?` | text | The run on Trigger.dev |
 | `lastProgressAt` | date | Older than 10 minutes means stuck |
+| `rendered?` | number | How much of the picture is made, from 0 to 1 |
 | `error?` | object | `code`, `message`, `service?`, `canRetry`, `resetsAt?` |
 | `createdAt`, `finishedAt?` | date |  |
 
@@ -355,6 +356,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 | 409 | `too_late` | Publishing has already begun |
 | 422 | `too_long` | The video would pass 99 seconds, or a caption passes Instagram’s limits |
 | 422 | `claims_open` | Some claims are unchecked and Micky has not chosen to continue |
+| 500 | `voice_missing` | The voice is not installed on this computer. The message names the command |
 | 422 | `declined` | The AI service refused the topic |
 | 424 | `not_connected` | Instagram is not connected, or needs reconnecting |
 | 429 | `too_many_tries` | Too many wrong passwords or sign-ups. `resetsAt` says until when |
@@ -405,7 +407,7 @@ The error column lists only what is special to that endpoint. The general errors
 | `GET /api/versions/[id]` | None | `200` `version` |  |
 | `PATCH /api/versions/[id]` | `saveNumber`, `set` | `200` `saveNumber`, `estimatedSeconds`, `problems` | `save_conflict`, `version_locked` |
 | `POST /api/versions/[id]/copy` | None | `201` `version`, editable | `job_running`, `too_late` |
-| `POST /api/versions/[id]/create-video` | `saveNumber`, `continueWithOpenClaims?` | `202` `job`. A second press returns the same job | `save_conflict`, `too_long`, `claims_open`, `service_limit` |
+| `POST /api/versions/[id]/create-video` | `saveNumber`, `continueWithOpenClaims?` | `202` `job`. A second press returns the same job. After a failed or cancelled job it starts a new one | `save_conflict`, `too_long`, `claims_open`, `service_limit` |
 | `POST /api/versions/[id]/changes` | `text`, `sceneIds?` | `202` `job`, `message` | `job_running`, `service_limit` |
 | `POST /api/versions/[id]/approve` | None | `200` `video`, `post` with a suggested caption | `wrong_status` |
 | `GET /api/versions/[id]/files` | `?download=true` | `200` links to video, thumbnail and voice, and `expiresAt` |  |
@@ -591,7 +593,14 @@ This document is the more exact one, so it wins where the two differ.
 - **Open sign-up.** Any email can create an account. Micky removed the list of allowed emails on 25 December 2026, because the app stays private.
 - **Switched-off accounts.** `disabledAt` was added on 25 December 2026, because Micky asked for protection against disabled accounts. There is no screen for it in V1. `npm run account` switches an account off or on, and resets a forgotten password.
 - **Ideas from the topic.** On 25 December 2026 Micky asked that “Give me ideas” returns three ideas based on what the person typed. The answer is no longer streamed, and `notes` became part of `topic`.
-- **Storyboards, first part.** Built on 25 December 2026. Until the worker exists, the app itself runs the `write_storyboard` job, and a job that has been quiet for 2 minutes counts as failed. Until the video step exists, `create-video` only checks and locks the storyboard, answers `200` with the `version`, and the button says “Approve”. The video keeps the status `storyboard`. Chat changes, adding an empty scene and going back to an older version are not built yet. `props`, `cues`, `marks`, `accentColour` and `captionsOn` are saved once something uses them.
+- **Storyboards, first part.** Built on 25 December 2026. Until the worker exists, the app itself runs the `write_storyboard` job, and a job that has been quiet for 2 minutes counts as failed. Chat changes, adding an empty scene and going back to an older version are not built yet. `props`, `cues`, `marks`, `accentColour` and `captionsOn` are saved once something uses them.
+- **Making the video, first part.** Built on 26 December 2026, on this Mac only.
+  - The app starts a separate program for each `make_video` job instead of a Trigger.dev task. It reports every 3 seconds, and 2 quiet minutes mean that it died.
+  - `currentStep` is `voice`, `timing`, `render` or `verify`. `steps`, `cancelRequested` and `triggerRunId` are not used yet. Cancelling ends the job at once, and the worker notices within 3 seconds.
+  - Cancelling always returns to Storyboard, with the storyboard still approved. There is no `retry` endpoint: `create-video` starts again and finds the voices that were already made.
+  - Files are kept in `data/files`, so their `store` is `mac`. `GET /api/versions/[id]/files/[name]` sends `video.mp4` or `thumbnail.jpg` to their owner, in parts if the player asks. It takes the place of links that expire.
+  - The words of a scene and their times are saved next to its sound, not in the version. So `voiceResult`, `cueTimes`, `marks` and `checks` are not saved.
+  - Captions are always on. Approving the finished video, downloads and earlier versions are not built yet.
 - **Length of a storyboard.** Gemini is asked for the right number of words. If the result still misses by more than 10%, the screen says so. The app does not ask Gemini again for that, because the free plan allows few requests.
 - **Added endpoints.** Account settings, message history, version list, editable copy, service check, freeing storage and resolving an unclear post.
 

@@ -60,6 +60,11 @@ export type Version = VersionContent & {
   saveNumber: number;
   targetSeconds: Defaults["targetSeconds"];
 };
+/** What the job that makes a video is doing. */
+export type JobStep = "voice" | "timing" | "render" | "verify";
+export type VoiceProgress = "waiting" | "working" | "done";
+/** When a scene starts and ends in the finished video, in seconds. */
+export type SceneTime = { sceneId: string; start: number; end: number };
 export type JobState = "queued" | "running" | "done" | "failed" | "cancelled";
 
 /** The requirements plan about 150 words for a minute, pauses included. A scene without words stays for 3 seconds. */

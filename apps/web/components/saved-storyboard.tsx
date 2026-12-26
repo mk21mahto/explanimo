@@ -14,11 +14,11 @@ import { Button, Dialog } from "./ui";
 import { VideoHeader } from "./video-header";
 
 /** The storyboard of the person's own video. Every change is saved by itself. */
-export function SavedStoryboard({ title, version }: { title: string; version: Version }) {
+export function SavedStoryboard({ videoId, title, version }: { videoId: string; title: string; version: Version }) {
   const router = useRouter();
   const { saver, content, status, problem: unsaved, offered } = useAutosave(version);
   const change = (next: VersionContent) => saver.change(next);
-  const [locked, setLocked] = useState(saver.locked);
+  const { locked } = saver;
   const { scenes, claims } = content;
 
   const [history, setHistory] = useState<VersionContent[]>([]);
@@ -85,8 +85,7 @@ export function SavedStoryboard({ title, version }: { title: string; version: Ve
       throw error;
     }
     saver.locked = true;
-    setLocked(true);
-    setHistory([]);
+    router.push(`/videos/${videoId}/creating`);
   });
   const editAgain = () => run(async () => {
     const { version: copy } = await send("POST", `/api/versions/${version.id}/copy`, {});
@@ -161,14 +160,17 @@ export function SavedStoryboard({ title, version }: { title: string; version: Ve
         <aside className="contents lg:sticky lg:top-10 lg:block lg:w-[260px] lg:shrink-0 lg:self-start lg:border-l lg:border-line lg:pl-7">
           <p className="text-[13px] text-muted lg:mb-6">
             {locked
-              ? "You approved this storyboard. Making the video from it is the next part we build."
-              : "Press a picture to play its scene, without sound for now. You can type over every text."}
+              ? "You approved this storyboard. Create the video from it, or edit it again."
+              : "Press a picture to play its scene without sound. You can type over every text. The finished video has the voice and captions."}
           </p>
           <StoryboardTotals scenes={scenes.length} seconds={seconds} open={open.length} note={note}>
             {locked
-              ? <Button look="plain" className="lg:w-full" disabled={busy} onClick={editAgain}>Edit again</Button>
+              ? <div className="flex shrink-0 flex-col gap-2">
+                  <Button className="lg:w-full" disabled={busy || Boolean(offered)} onClick={() => approve(true)}>{busy ? "One moment" : "Create video"}</Button>
+                  <Button look="plain" className="lg:w-full" disabled={busy} onClick={editAgain}>Edit again</Button>
+                </div>
               : <Button className="lg:w-full" disabled={fixed || tooLong} onClick={() => (open.length ? setAsking(true) : void approve(false))}>
-                  {busy ? "One moment" : "Approve"}
+                  {busy ? "One moment" : "Approve and create video"}
                 </Button>}
           </StoryboardTotals>
         </aside>

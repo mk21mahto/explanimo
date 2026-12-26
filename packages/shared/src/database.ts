@@ -1,6 +1,7 @@
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import type { Defaults, Pronunciation } from "./account-rules.ts";
-import type { JobState, VersionContent } from "./version-rules.ts";
+import type { SavedFile } from "./files.ts";
+import type { JobStep, JobState, SceneTime, VersionContent, VoiceProgress } from "./version-rules.ts";
 import type { Angle, Idea, VideoStatus } from "./video-rules.ts";
 
 export type AccountRecord = {
@@ -74,20 +75,28 @@ export type VersionRecord = VersionContent & {
   voice: Defaults["voice"];
   estimatedSeconds: number;
   lockedAt?: Date;
+  /** The finished video. */
+  result?: { videoFile: SavedFile; thumbnailFile: SavedFile; bytes: number; seconds: number; sceneTimes: SceneTime[]; renderedAt: Date };
   createdAt: Date;
   updatedAt: Date;
 };
 
 export type JobRecord = {
   videoId: ObjectId;
-  /** The version this job made. */
+  /** The version this job made, or the one it makes a video from. */
   versionId?: ObjectId;
-  kind: "write_storyboard";
+  kind: "write_storyboard" | "make_video";
   state: JobState;
   /** True while queued or running. */
   active: boolean;
+  /** Set while a video is being made. Only one job can hold it, so only one video is made at a time. */
+  slot?: "video";
+  currentStep?: JobStep;
+  sceneProgress?: { sceneId: string; voice: VoiceProgress }[];
+  /** How much of the picture is made, from 0 to 1. */
+  rendered?: number;
   lastProgressAt: Date;
-  error?: { code: "declined" | "service_limit" | "service_down" | "internal"; resetsAt?: string };
+  error?: { code: "declined" | "service_limit" | "service_down" | "voice_missing" | "too_long" | "internal"; resetsAt?: string };
   createdAt: Date;
   finishedAt?: Date;
 };
@@ -132,6 +141,7 @@ async function connect(): Promise<Database> {
       versions.createIndex({ videoId: 1, number: -1 }, { unique: true }),
       jobs.createIndex({ videoId: 1 }, { unique: true, partialFilterExpression: { active: true } }),
       jobs.createIndex({ videoId: 1, _id: -1 }),
+      jobs.createIndex({ slot: 1 }, { unique: true, partialFilterExpression: { slot: { $exists: true } } }),
     ]);
     return { client, db, accounts, sessions, signInTries, videos, messages, versions, jobs };
   } catch (error) {

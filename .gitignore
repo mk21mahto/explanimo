@@ -16,6 +16,9 @@ next-env.d.ts
 __pycache__/
 .venv/
 
+# Videos, sounds and the voice model on this computer
+/data/
+
 # System files and logs
 .DS_Store
 *.log

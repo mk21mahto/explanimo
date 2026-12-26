@@ -1,3 +1,4 @@
+import type { VideoStatus } from "@explanimo/shared/video-rules";
 import type { Scene, Status, Video } from "./sample-data";
 
 /** 72 becomes 1:12. */
@@ -26,6 +27,12 @@ const screens: Record<Status, string> = {
 
 /** Opening a video always leads to the screen that matches its status. */
 export const videoLink = ({ id, status }: Pick<Video, "id" | "status">) => `/videos/${id}/${screens[status]}`;
+
+/** The same for the person's own videos. Making the video is the last step that is built for them. */
+export function savedLink({ id, status }: { id: string; status: VideoStatus }) {
+  const page = status === "idea" || status === "storyboard" ? status : status === "creating" || status === "needs_attention" ? "creating" : "review";
+  return `/videos/${id}/${page}`;
+}
 
 /** "just now", "5 minutes ago", "yesterday" or "3 days ago". */
 export function timeAgo(date: string, now = Date.now()) {

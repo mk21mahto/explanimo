@@ -162,6 +162,8 @@ Each job below is one Trigger.dev task. The `make-video` task runs the others in
 - **Memory problems.** Voice and render restart on the next larger machine if they run out of memory. Trigger.dev [supports this directly](https://trigger.dev/docs/machines).
 - **Python inside the worker.** The voice script and the Kokoro model are packed into the worker when it is deployed, so nothing is downloaded during a job.
 
+**On this Mac first (26 December 2026).** Micky wants no costs and as little setup as possible, and Trigger.dev and Vercel Blob are not set up yet. So for now, the app starts `apps/worker/src/main.ts` as a separate program for each video, and files are kept in the folder `data`. One small file starts the worker (`apps/web/lib/worker.ts`) and one handles files (`packages/shared/src/files.ts`), so both can be replaced later. The worker keeps the Mac from falling asleep by itself, but the lid must stay open while a video is made. Sounds are saved as WAV instead of FLAC, because room is no problem there. On the Mac, a video takes about three times its own length to make.
+
 ## Visuals for any topic
 
 **Decision: keep nine fixed templates and turn the tenth, “labelled diagram”, into a flexible drawing scene.** In that scene, AI arranges ready-made animated parts to fit the topic.

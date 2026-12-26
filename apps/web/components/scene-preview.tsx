@@ -10,6 +10,12 @@ import { Button, Dialog } from "./ui";
 const timingOf = (scene: VersionScene) => estimateTiming({ title: "", scenes: [scene] })[0]!;
 const fit = "[&>svg]:block [&>svg]:h-auto [&>svg]:w-full";
 
+/** A scene as it looks at its end. */
+export const SceneStill = memo(function SceneStill({ scene, className = "" }: { scene: VersionScene; className?: string }) {
+  const { cues, end } = timingOf(scene);
+  return <div aria-hidden className={`${fit} ${className}`}><DrawingPanel scene={scene} cueTimes={cues} start={0} t={end} /></div>;
+});
+
 /** A small picture of a scene as it looks at its end. Pressing it plays the scene. */
 export const ScenePicture = memo(function ScenePicture({ scene, number, onPlay }: { scene: VersionScene; number: number; onPlay: (id: string) => void }) {
   const { cues, end } = timingOf(scene);

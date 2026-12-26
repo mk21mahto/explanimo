@@ -1,9 +1,9 @@
 import type { Storyboard } from "@explanimo/shared/drawing";
 import { Composition, registerRoot } from "remotion";
 import { StoryVideo } from "./StoryVideo.tsx";
-import { estimateTiming, FPS, totalFrames } from "./timing.ts";
+import { estimateTiming, FPS, totalFrames, type TimedScene } from "./timing.ts";
 
-const empty: Storyboard = { title: "", scenes: [] };
+const empty: { storyboard: Storyboard; timing?: TimedScene[] } = { storyboard: { title: "", scenes: [] } };
 
 registerRoot(() => (
   <Composition
@@ -13,7 +13,7 @@ registerRoot(() => (
     height={1920}
     fps={FPS}
     durationInFrames={1}
-    defaultProps={{ storyboard: empty }}
-    calculateMetadata={({ props }) => ({ durationInFrames: totalFrames(estimateTiming(props.storyboard)) })}
+    defaultProps={empty}
+    calculateMetadata={({ props }) => ({ durationInFrames: totalFrames(props.timing ?? estimateTiming(props.storyboard)) })}
   />
 ));

@@ -12,7 +12,8 @@
     "test": "vitest run",
     "check:keys": "node --env-file-if-exists=.env.local scripts/check-keys.mts",
     "account": "node --env-file-if-exists=.env.local scripts/account.mts",
-    "drawing-test": "node --env-file-if-exists=.env.local scripts/drawing-test.mts"
+    "drawing-test": "node --env-file-if-exists=.env.local scripts/drawing-test.mts",
+    "voice:setup": "node scripts/setup-voice.mts"
   },
   "devDependencies": {
     "@remotion/bundler": "4.0.551",

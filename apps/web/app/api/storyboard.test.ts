@@ -6,6 +6,8 @@ import { exampleScenes } from "@explanimo/services/drawing-examples";
 import { askGemini, RefusedError } from "@explanimo/services/gemini";
 import { closeDatabase, database } from "@explanimo/shared/database";
 import { POST as signUp } from "./auth/signup/route";
+import { startWorker } from "@/lib/worker";
+import { POST as cancel } from "./jobs/[id]/cancel/route";
 import { GET as readJob } from "./jobs/[id]/route";
 import { POST as copy } from "./versions/[id]/copy/route";
 import { POST as approve } from "./versions/[id]/create-video/route";
@@ -16,6 +18,8 @@ import { POST as create } from "./videos/route";
 // No test may send a real request: the free plan allows only a few a day.
 vi.mock("@explanimo/services/gemini", async (original) => ({ ...(await original<object>()), askGemini: vi.fn(), geminiModels: ["only"] }));
 vi.mock("server-only", () => ({}));
+// No test may make a real video either.
+vi.mock("@/lib/worker", () => ({ startWorker: vi.fn() }));
 vi.mock("@/lib/sample-answer", () => ({ sampleStoryboard: async () => undefined }));
 // The job goes on after the answer. The test decides when it runs.
 const waiting = vi.hoisted((): (() => Promise<void>)[] => []);
@@ -67,6 +71,7 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("storyboards with a real datab
     vi.spyOn(console, "warn").mockImplementation(() => {});
     waiting.length = 0;
     gemini.mockReset();
+    vi.mocked(startWorker).mockReset();
     const { accounts, sessions, signInTries, videos, messages, versions, jobs } = await database();
     await Promise.all([accounts, sessions, signInTries, videos, messages, versions, jobs].map((collection) => collection.deleteMany({})));
     [ann, bob] = [await person("ann"), await person("bob")];
@@ -179,7 +184,12 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("storyboards with a real datab
 
     expect(await code(await copy(ask("POST", ann), context(versionId)))).toEqual([409, "wrong_status"]);
     const both = await Promise.all([1, 2].map(() => tryApprove(ann, versionId, 2, { continueWithOpenClaims: true })));
-    expect(both.map(({ status }) => status)).toEqual([200, 200]);
+    expect(both.map(({ status }) => status)).toEqual([202, 202]);
+    const [job, again] = await Promise.all(both.map(async (answer) => (await answer.json()).job));
+    expect(job.id).toBe(again.id);
+    expect(startWorker).toHaveBeenCalledExactlyOnceWith(job.id);
+    expect(await code(await copy(ask("POST", ann), context(versionId)))).toEqual([409, "job_running"]);
+    expect((await cancel(ask("POST", ann), context(job.id))).status).toBe(200);
     expect(await code(await trySave(ann, versionId, 2, { claims: [] }))).toEqual([409, "version_locked"]);
 
     const copies = await Promise.all([1, 2].map(async () => (await (await copy(ask("POST", ann), context(versionId))).json()).version));
@@ -213,9 +223,9 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("storyboards with a real datab
   test("an old tab cannot approve, also when the storyboard is already approved", async () => {
     const { version, versionId } = await written(ann);
     await trySave(ann, versionId, 0, { scenes: version.scenes.slice(1) });
-    expect((await tryApprove(ann, versionId, 1, { continueWithOpenClaims: true })).status).toBe(200);
+    expect((await tryApprove(ann, versionId, 1, { continueWithOpenClaims: true })).status).toBe(202);
     expect(await code(await tryApprove(ann, versionId, 0, { continueWithOpenClaims: true }))).toEqual([409, "save_conflict"]);
-    expect((await tryApprove(ann, versionId, 1)).status).toBe(200);
+    expect((await tryApprove(ann, versionId, 1)).status).toBe(202);
   });
 
   test("somebody else's storyboard and job look as if they did not exist", async () => {

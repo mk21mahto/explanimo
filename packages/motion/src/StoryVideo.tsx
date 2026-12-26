@@ -2,7 +2,7 @@ import "@fontsource-variable/hanken-grotesk";
 import type { Storyboard } from "@explanimo/shared/drawing";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { DrawingPanel, palette, ramp } from "./DrawingScene.tsx";
-import { estimateTiming, FPS, type SpokenWord } from "./timing.ts";
+import { estimateTiming, FPS, type SpokenWord, type TimedScene } from "./timing.ts";
 
 const LEFT = 110;
 const WIDTH = 850;
@@ -30,9 +30,9 @@ const Captions = ({ words, t }: { words: SpokenWord[]; t: number }) => {
   );
 };
 
-export const StoryVideo = ({ storyboard }: { storyboard: Storyboard }) => {
+/** The whole video. Without `timing` from the real voice, the times are guessed. */
+export const StoryVideo = ({ storyboard, timing = estimateTiming(storyboard) }: { storyboard: Storyboard; timing?: TimedScene[] }) => {
   const t = useCurrentFrame() / FPS;
-  const timing = estimateTiming(storyboard);
   const index = Math.max(0, timing.findIndex((scene) => t < scene.end));
   const scene = storyboard.scenes[index]!, time = timing[index]!;
   const p = ramp(t, time.start, 0.45);

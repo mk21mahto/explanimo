@@ -92,9 +92,10 @@ export async function saveIdeaAnswer(videoId: ObjectId, question: string, answer
   return answered;
 }
 
-export function toVideo({ _id, title, status, targetSeconds, lengthChosen = false, voice, idea, createdAt, updatedAt }: WithId<VideoRecord>): Video {
+export function toVideo({ _id, title, status, targetSeconds, lengthChosen = false, voice, idea, currentVersionId, createdAt, updatedAt }: WithId<VideoRecord>): Video {
   return {
     id: _id.toHexString(), title, status, targetSeconds, lengthChosen, voice, idea,
+    ...(currentVersionId && { versionId: currentVersionId.toHexString() }),
     createdAt: createdAt.toISOString(), updatedAt: updatedAt.toISOString(),
   };
 }

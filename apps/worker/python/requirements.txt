@@ -1,0 +1,2 @@
+# The voice. `npm run voice:setup` installs these in data/voice.
+kokoro-onnx==0.7.0

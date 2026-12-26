@@ -53,6 +53,8 @@ export type Video = {
   lengthChosen: boolean;
   voice: Defaults["voice"];
   idea: Idea;
+  /** The version the screens show. */
+  versionId?: string;
   createdAt: string;
   updatedAt: string;
 };

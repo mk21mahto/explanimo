@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { MongoServerError, ObjectId, type WithId } from "mongodb";
+import { MongoServerError, ObjectId, type Filter, type WithId } from "mongodb";
 import { database, type JobRecord, type VersionRecord, type VideoRecord } from "./database.ts";
 import { estimatedSeconds, type Version, type VersionChange, type VersionContent } from "./version-rules.ts";
 import { findVideo } from "./videos.ts";
@@ -8,12 +8,11 @@ import { findVideo } from "./videos.ts";
 const quietFor = 2 * 60_000;
 export const reportEvery = 30_000;
 
-async function endQuietJobs(videoId: ObjectId) {
+/** Ends the jobs of one video that died, or of all videos. */
+export async function endQuietJobs(videoId?: ObjectId) {
   const { jobs } = await database();
-  await jobs.updateMany(
-    { videoId, active: true, lastProgressAt: { $lt: new Date(Date.now() - quietFor) } },
-    { $set: { state: "failed", active: false, error: { code: "internal" }, finishedAt: new Date() } },
-  );
+  const quiet = { ...(videoId && { videoId }), active: true, lastProgressAt: { $lt: new Date(Date.now() - quietFor) } };
+  for (const { _id } of await jobs.find(quiet, { projection: { _id: 1 } }).toArray()) await failJob(_id, { code: "internal" }, quiet);
 }
 
 /** Starts the job that writes a storyboard. The database allows only one active job for each video. */
@@ -43,9 +42,16 @@ export async function reportJob(_id: ObjectId) {
   return matchedCount > 0;
 }
 
-export async function failJob(_id: ObjectId, error: JobRecord["error"]) {
-  const { jobs } = await database();
-  await jobs.updateOne({ _id, active: true }, { $set: { state: "failed", active: false, error, finishedAt: new Date() } });
+/** Ends a job with the reason. A video that could not be made then needs attention. `only` adds a condition that must still be true. */
+export async function failJob(_id: ObjectId, error: JobRecord["error"], only: Filter<JobRecord> = {}) {
+  const { client, jobs, videos } = await database();
+  await client.withSession((session) => session.withTransaction(async () => {
+    const now = new Date();
+    const job = await jobs.findOneAndUpdate(
+      { ...only, _id, active: true }, { $set: { state: "failed", active: false, error, finishedAt: now }, $unset: { slot: "" } }, { session });
+    if (job?.kind !== "make_video") return;
+    await videos.updateOne({ _id: job.videoId, status: "creating" }, { $set: { status: "needs_attention", updatedAt: now } }, { session });
+  }));
 }
 
 /** Saves the first draft, ends the job and moves the video on. Either all three happen or none do. */
@@ -124,28 +130,17 @@ export async function saveVersion(version: WithId<VersionRecord>, { saveNumber, 
   return same ? newest : undefined;
 }
 
-/** Approves a storyboard. Its content cannot change any more. */
-export async function lockVersion(version: WithId<VersionRecord>, saveNumber: number) {
-  const { versions } = await database();
-  const now = new Date();
-  return (await versions.findOneAndUpdate(
-    { _id: version._id, state: "draft", saveNumber },
-    { $set: { state: "locked", lockedAt: now, updatedAt: now } },
-    { returnDocument: "after" },
-  )) ?? undefined;
-}
-
 /** Makes an editable copy of an approved storyboard. Pressed twice, it gives the first copy again. */
 export async function copyVersion({ _id: basedOn, ...version }: WithId<VersionRecord>) {
   const { client, versions, videos } = await database();
   await client.withSession((session) => session.withTransaction(async () => {
     const now = new Date(), _id = new ObjectId();
     const video = await videos.findOneAndUpdate(
-      { _id: version.videoId, status: "storyboard", currentVersionId: basedOn },
-      { $set: { currentVersionId: _id, updatedAt: now }, $inc: { lastVersionNumber: 1 } },
+      { _id: version.videoId, status: { $in: ["storyboard", "ready", "needs_attention"] }, currentVersionId: basedOn },
+      { $set: { status: "storyboard", currentVersionId: _id, updatedAt: now }, $inc: { lastVersionNumber: 1 } },
       { session, returnDocument: "after" });
     if (!video) return;
-    const { lockedAt: _, ...content } = version;
+    const { lockedAt: _, result: __, ...content } = version;
     await versions.insertOne(
       { ...content, _id, basedOn, number: video.lastVersionNumber, source: "edit", state: "draft", saveNumber: 0, createdAt: now, updatedAt: now },
       { session });
@@ -154,7 +149,7 @@ export async function copyVersion({ _id: basedOn, ...version }: WithId<VersionRe
   return video ? currentVersion(video) : undefined;
 }
 
-/** Which of these videos have an approved storyboard. The video step replaces this with the status "creating". */
+/** Which of these videos have an approved storyboard, for example after making the video was cancelled. */
 export async function approvedVideos(list: WithId<VideoRecord>[]) {
   const ids = list.flatMap(({ currentVersionId }) => currentVersionId ?? []);
   if (!ids.length) return [];

@@ -1,0 +1,15 @@
+{
+  "name": "@explanimo/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@explanimo/motion": "0.1.0",
+    "@explanimo/shared": "0.1.0",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/renderer": "4.0.551"
+  }
+}

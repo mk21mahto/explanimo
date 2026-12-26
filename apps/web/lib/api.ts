@@ -14,8 +14,8 @@ const errors = {
   wrong_origin: [403, "This request came from another site.", false],
   not_found: [404, "This video does not exist or was deleted.", false],
   email_taken: [409, "This email already has an account. Log in instead.", false],
-  wrong_status: [409, "This video is already past the idea step.", false],
-  job_running: [409, "The storyboard for this video is already being written.", false],
+  wrong_status: [409, "This does not fit the step this video is at. Load the page again.", false],
+  job_running: [409, "Explanimo is still working on this video.", false],
   save_conflict: [409, "A newer version of this storyboard was saved somewhere else.", false],
   version_locked: [409, "This storyboard is approved, so it cannot be changed any more.", false],
   too_long: [422, "The video would be longer than 99 seconds. Please shorten it.", false],
@@ -24,6 +24,7 @@ const errors = {
   too_many_tries: [429, "Too many tries. Please wait a few minutes.", true],
   service_limit: [429, "The free AI limit is used up for now.", true],
   service_down: [502, "The AI is not answering right now. Please try again in a moment.", true],
+  voice_missing: [500, "The voice is not installed on this computer yet. Run “npm run voice:setup” in the project folder, then try again.", true],
   internal: [500, "Something went wrong on our side. Please try again.", true],
 } as const;
 
