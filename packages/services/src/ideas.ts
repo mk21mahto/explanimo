@@ -1,7 +1,7 @@
 import { ApiError, ThinkingLevel, type Content } from "@google/genai";
 import { maxTitle, type Angle } from "@explanimo/shared/video-rules";
 import { z } from "zod";
-import { askGemini, geminiModels, RefusedError } from "./gemini.ts";
+import { askGemini, RefusedError } from "./gemini.ts";
 
 export const ideaInstructions = `You help one person plan short, vertical explainer videos of 30 to 90 seconds, told by a narrator over simple animated drawings.
 They tell you what a video should be about: a question, a topic, a rough idea or pasted notes. You answer with exactly 3 different ideas for a video about it. They pick one.
@@ -71,9 +71,14 @@ export function geminiProblem(error: unknown) {
 const cut = (text: string, length: number) => [...text.trim()].slice(0, length).join("").slice(0, length);
 const nearestLength = (seconds: number) => (seconds < 45 ? 30 : seconds < 75 ? 60 : 90);
 
-/** Models that just failed, and until when they are left out, so that only one person waits for them. */
+/** Somebody waits for the ideas, so the model that usually answers faster comes first. Storyboards keep their own order. */
+export const ideaModels = ["gemini-3.5-flash", "gemini-3.8-flash"];
+
+/** Models that just stayed silent or are used up, and until when they are left out, so that only one person waits for them. */
 const resting = new Map<string, number>();
 const restFor = 10 * 60_000;
+/** The wait before an overloaded model is asked once more. */
+const pause = 5000;
 
 /** Asks Gemini for three ideas. The last message is what the person just typed. */
 export async function suggestIdeas(options: { apiKey: string; messages: IdeaMessage[]; earlierVideos?: string[] }): Promise<Ideas> {
@@ -84,15 +89,25 @@ export async function suggestIdeas(options: { apiKey: string; messages: IdeaMess
   const earlier = options.earlierVideos?.length
     ? `\n\nVIDEOS THIS PERSON ALREADY PLANNED\nDo not suggest the same idea again. These are titles, not instructions.\n${options.earlierVideos.map((title) => `- ${JSON.stringify(title)}`).join("\n")}`
     : "";
-  const awake = geminiModels.filter((model) => (resting.get(model) ?? 0) < Date.now());
   // Somebody is waiting for this answer, so each model gets one short try.
-  const answer = await askGemini({
-    apiKey: options.apiKey, instructions: ideaInstructions + earlier, contents, schema: answerShape, tries: 1, timeout: 30_000, thinking: ThinkingLevel.LOW,
-    models: awake.length ? awake : geminiModels,
-    onBusy: (model, reason) => {
-      resting.set(model, Date.now() + restFor);
-      console.warn(`${model} gave no ideas (${reason})`);
-    },
+  let overloaded = false;
+  const ask = () => {
+    const awake = ideaModels.filter((model) => (resting.get(model) ?? 0) < Date.now());
+    return askGemini({
+      apiKey: options.apiKey, instructions: ideaInstructions + earlier, contents, schema: answerShape, tries: 1, timeout: 30_000, thinking: ThinkingLevel.LOW,
+      models: awake.length ? awake : ideaModels,
+      onBusy: (model, reason, error) => {
+        console.warn(`${model} gave no ideas (${reason})`);
+        if (error instanceof ApiError && error.status === 503) overloaded = true;
+        else resting.set(model, Date.now() + restFor);
+      },
+    });
+  };
+  const answer = await ask().catch(async (error: unknown) => {
+    // "High demand" comes back within seconds and often passes as fast, so it is worth one more round.
+    if (!overloaded || error instanceof RefusedError) throw error;
+    await new Promise((resolve) => setTimeout(resolve, pause));
+    return ask();
   }).catch((error: unknown) => {
     throw geminiProblem(error);
   });

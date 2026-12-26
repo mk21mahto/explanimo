@@ -21,7 +21,7 @@ The whole product is written in TypeScript, except the voice step, which is Pyth
 | Video | Remotion 4, headless Chrome, FFmpeg | Motion graphics, captions, MP4 file | Proven in both samples |
 | **Database** | MongoDB Atlas (free cluster), official Node.js driver | All text, versions and job progress | Micky’s choice. A storyboard fits naturally in one document |
 | **File storage** | Vercel Blob | Sound, videos, thumbnails and backups | Micky’s choice. 1 GB free, with no extra account. Cloudflare R2 can take over later |
-| AI writing | Gemini 3.8 Flash | Ideas, storyboards, chat edits, captions | Free tier, and it can answer in a fixed structure |
+| AI writing | Gemini 3.8 Flash and 3.5 Flash | Ideas, storyboards, chat edits, captions | Free tier, and it can answer in a fixed structure |
 | Sign-in | Email and password, with scrypt from Node.js | Confirms who is signing in | Free, with no outside service to set up |
 | Posting | Instagram API with Instagram Login | Publishes Reels | Meta’s official route |
 | Code and tests | GitHub, Vitest, Playwright | Code storage, automatic tests | Free |
@@ -375,7 +375,7 @@ Micky decided these points on 23 December 2026, after the requirements were appr
 - **File storage.** Vercel Blob replaces Cloudflare R2 for now.
 - **Screens.** V1 works on phones too. It was limited to computers at first, and Micky added phones on 24 December 2026.
 - **Alerts.** They appear only inside the app.
-- **AI model.** Google has [replaced Gemini 3.5 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash), so the app uses 3.8 Flash. The model name stays a setting.
+- **AI model.** Google has [replaced Gemini 3.5 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash), so storyboards ask 3.8 Flash first and 3.5 Flash if that fails. Ideas ask 3.5 Flash first, because 3.8 Flash was often slow or silent in December 2026.
 
 The Instagram test post also moves from the first stage to the start of step 6, so the Meta account can wait. Until then, there is a small risk that posting needs more setup than expected.
 

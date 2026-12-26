@@ -29,7 +29,7 @@ V1 starts on free plans. A paid plan is only needed when a limit below gets in t
 
 | Job | Tool | Free limit that matters |
 | --- | --- | --- |
-| Ideas, storyboard and chat changes | [Gemini 3.8 Flash](https://ai.google.dev/gemini-api/docs/pricing) | Request limits per minute and per day, shown in Google AI Studio |
+| Ideas, storyboard and chat changes | [Gemini 3.8 Flash and 3.5 Flash](https://ai.google.dev/gemini-api/docs/pricing). Ideas ask 3.5 Flash first, storyboards 3.8 Flash | Request limits per minute and per day, shown in Google AI Studio |
 | Voiceover | [Kokoro](https://github.com/remsky/Kokoro-FastAPI) | No account, key or voice limit. It runs inside the background work, so it uses some Trigger.dev time |
 | Motion graphics and final video | [Remotion](https://www.remotion.dev/docs/license/pricing) | Free for up to 3 people |
 | Saved work | [MongoDB Atlas](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations.md) | 0.5 GB. Pauses after 30 days without use |

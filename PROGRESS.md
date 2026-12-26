@@ -22,7 +22,7 @@ This is the one report for the whole project. It is updated at the end of every 
 | Database access | The MongoDB login works from the Mac, and the app saves accounts and sessions there |
 | Sign-in backend | Sign-up, login, 30-day sessions, sign-out, a limit on wrong passwords, password reset by command, and blocking of disabled accounts. Tested on the real database, and by hand in the browser. Not tested on a real phone |
 | Drawings planned by AI | Gemini places ready-made animated parts, and the app checks every plan and sends mistakes back. Micky is happy with how the test drawings look |
-| New video screen | The topic is on the left and three ideas are on the right. A click on an idea starts the storyboard |
+| New video screen | The topic is on the left and three ideas are on the right. A click on an idea starts the storyboard. Gemini 3.5 Flash is asked first, because it usually answers faster |
 | Storyboard | Written by Gemini and saved in the database, with moving previews without sound. It can be edited, saves by itself, and is locked when approved |
 | Finished video | Made on this Mac from an approved storyboard, with the Heart voice, drawings that follow the spoken words, and captions. The app shows the progress and plays the result. It can be cancelled and tried again |
 | Download | A button under the finished video saves it as an MP4 file, named after the title and the day it was made. Only the owner can download it. Micky tried it |
@@ -60,6 +60,8 @@ Found in the code reviews and tests of 26 December 2026. None of them is urgent.
 - An idea can still be changed while its storyboard is being written. If an answer gets lost, two ideas can get mixed.
 - If the answer with the first ideas gets lost and the topic is then changed, the old topic can get mixed with the new idea.
 - Topics without a chosen idea count among the 30 newest videos that Gemini is told about (`chat/route.ts` calls `listVideos` without `chosen: true`).
+- If both Gemini models stay silent for 30 seconds, the person still gets an error instead of ideas. The second round only helps when Gemini says it is overloaded (503). The log shows how many pieces had arrived. If failed tries show several pieces, a longer limit is the fix.
+- If both models are already left out because of an earlier click, the second round for ideas can also ask the one that was just silent. That can waste one request.
 - The dashboard shows only the newest 30 videos and does not say so.
 - Gemini 3.8 Flash often stays silent for a minute. The app then asks 3.5 Flash, so a storyboard can take a few minutes.
 - The dashboard does not look for jobs that died. Such a video says "Creating" there until it is opened, or until another video is made.
@@ -102,6 +104,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key. The voice is inst
 
 ## Log
 
+- **26 December 2026:** Getting ideas failed twice for Micky. Ideas now ask Gemini 3.5 Flash first, then 3.8 Flash. If one of them is overloaded, there is a second round after 5 seconds, with at most 4 requests for one click. It passed the tests and the code review, and Micky then got ideas in the app.
 - **26 December 2026:** The download button passed the tests, the code review, and a check by hand at computer and phone size. The saved file was the same as the original, and another account could not get it. Micky downloaded the Barcelona video. It was not tested on a real phone.
 - **26 December 2026:** The video step passed the code review, the tests, and a check by hand of making, cancelling, failing, trying again and editing. In a 35-second sample, the captions were within 0.04 seconds of the voice at the 13 places that could be measured. Making it took under 2 minutes. No Gemini requests were used.
 - **26 December 2026:** Micky chose to keep the voice and the videos on this Mac instead of in the cloud.

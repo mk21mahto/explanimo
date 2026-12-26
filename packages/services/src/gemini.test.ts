@@ -42,7 +42,7 @@ test("a connection that breaks in the middle counts as busy, and the reason is t
   const reasons: string[] = [];
   const answer = await askGemini({ apiKey: "test", instructions: "", contents: [], schema: z.object({ word: z.string() }), models: ["one", "two"], tries: 1, onBusy: (model, reason) => reasons.push(`${model}: ${reason}`) });
   expect(answer).toMatchObject({ value: { word: "hello" }, model: "two" });
-  expect(reasons).toEqual(["one: no answer in time, ECONNRESET"]);
+  expect(reasons).toEqual(["one: no answer in time, ECONNRESET, 1 pieces in 0 s"]);
 });
 
 test("an answer that ends too early is a broken answer, not a busy model", async () => {

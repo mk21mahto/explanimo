@@ -9,7 +9,7 @@ import { PATCH as change } from "./videos/[id]/route";
 import { POST as chat } from "./videos/[id]/chat/route";
 import { POST as create } from "./videos/route";
 
-vi.mock("@explanimo/services/gemini", async (original) => ({ ...(await original<object>()), askGemini: vi.fn(), geminiModels: ["first", "second"] }));
+vi.mock("@explanimo/services/gemini", async (original) => ({ ...(await original<object>()), askGemini: vi.fn() }));
 // Test files run at the same time, so this one has its own database. It is read at the first connection.
 process.env.MONGODB_DATABASE += "_videos";
 
@@ -91,17 +91,17 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("ideas with a real database", 
     expect((await ideaMessages(record!._id)).map(({ role }) => role)).toEqual(["user", "assistant", "user", "assistant"]);
   });
 
-  test("a model that just failed is left out of the next request", async () => {
+  test("3.5 Flash is asked first, and a model that just failed is left out of the next request", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const video = await newVideo(ann);
     gemini.mockImplementationOnce(async (options) => {
-      options.onBusy?.("first", "no answer in time");
-      return { value: { declined: false, reply: "", ideas: ideas("One") }, text: "", model: "second", usage: { inputTokens: 0, outputTokens: 0 } } as never;
+      options.onBusy?.("gemini-3.5-flash", "no answer in time", new Error("timeout"));
+      return { value: { declined: false, reply: "", ideas: ideas("One") }, text: "", model: "gemini-3.8-flash", usage: { inputTokens: 0, outputTokens: 0 } } as never;
     });
     await tryChat(ann, video.id, topic);
     answers({ declined: false, reply: "", ideas: ideas("Two") });
     await tryChat(ann, video.id, "Suggest others");
-    expect(gemini.mock.calls.map(([{ models }]) => models)).toEqual([["first", "second"], ["second"]]);
+    expect(gemini.mock.calls.map(([{ models }]) => models)).toEqual([["gemini-3.5-flash", "gemini-3.8-flash"], ["gemini-3.8-flash"]]);
   });
 
   test("the same request sent many times makes one video", async () => {

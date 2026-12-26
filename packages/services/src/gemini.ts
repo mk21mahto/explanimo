@@ -38,13 +38,15 @@ export async function askGemini<T>(options: {
   timeout?: number;
   /** Less thinking gives a faster answer. Without it, the model decides. */
   thinking?: ThinkingLevel;
-  onBusy?: (model: string, reason: string) => void;
+  onBusy?: (model: string, reason: string, error?: unknown) => void;
 }): Promise<Answer<T>> {
   const ai = new GoogleGenAI({ apiKey: options.apiKey });
   let last: unknown;
   for (const model of options.models ?? geminiModels) {
     for (let attempt = 0; attempt < (options.tries ?? 2); attempt++) {
       if (attempt > 0) await wait(5000 * attempt);
+      const start = Date.now();
+      let arrived = 0;
       try {
         // The answer comes in small pieces. A connection on which nothing arrives for 60 seconds gets cut,
         // and thinking about a whole storyboard can take longer than that. So the thoughts are sent along too, and then ignored.
@@ -63,6 +65,7 @@ export async function askGemini<T>(options: {
         let text = "";
         let used: GenerateContentResponseUsageMetadata | undefined;
         for await (const piece of pieces) {
+          arrived++;
           const blocked = piece.promptFeedback?.blockReason;
           const refusal = blocked ?? piece.candidates?.[0]?.finishReason;
           if (blocked || refusals.includes(refusal)) throw new RefusedError(`Google refused this (${refusal})`);
@@ -78,7 +81,7 @@ export async function askGemini<T>(options: {
       } catch (error) {
         if (!busy(error) && !usedUp(error)) throw error;
         last = error;
-        options.onBusy?.(model, describe(error));
+        options.onBusy?.(model, `${describe(error)}, ${arrived} pieces in ${Math.round((Date.now() - start) / 1000)} s`, error);
         if (usedUp(error)) break;
       }
     }
