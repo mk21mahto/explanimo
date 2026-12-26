@@ -13,7 +13,8 @@ const looks = {
 };
 type Look = keyof typeof looks;
 type ButtonStyle = { look?: Look; small?: boolean; className?: string };
-const buttonClass = ({ look = "main", small, className = "" }: ButtonStyle) => {
+/** Also for a plain link to a file, which must not go through Next.js. */
+export const buttonClass = ({ look = "main", small, className = "" }: ButtonStyle) => {
   const size = look === "link" || look === "quiet" ? "max-lg:min-h-10" : small ? "h-10 px-5 lg:h-8" : "h-11 px-7";
   return `inline-flex shrink-0 items-center justify-center rounded-lg text-[13px] font-medium ${size} ${looks[look]} ${className}`;
 };

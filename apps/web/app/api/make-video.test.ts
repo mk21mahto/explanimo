@@ -97,6 +97,11 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("making a video with a real da
   const jobNow = async (id: string) => (await (await readJob(ask("GET", ann), context(id))).json()).job;
   const file = (token: string, id: string, name: string, more = {}) => readFile(ask("GET", token, undefined, more), { params: Promise.resolve({ id, name }) });
 
+  const download = (token: string | undefined, id: string) => readFile(
+    new NextRequest(`${app}/api/versions/${id}/files/video.mp4?download=true`, { headers: ask("GET", token).headers }),
+    { params: Promise.resolve({ id, name: "video.mp4" }) },
+  );
+
   test("approving makes a video that only its owner can watch", async () => {
     const { versionId, status } = await drawn();
     const job = await start(versionId);
@@ -116,6 +121,12 @@ describe.skipIf(!process.env.MONGODB_URI?.trim())("making a video with a real da
 
     const whole = await file(ann, versionId, "video.mp4");
     expect([whole.status, whole.headers.get("content-type"), await whole.text()]).toEqual([200, "video/mp4", "a finished video"]);
+    expect(whole.headers.get("content-disposition")).toBeNull();
+    const saved = await download(ann, versionId);
+    expect([saved.status, await saved.text()]).toEqual([200, "a finished video"]);
+    expect(saved.headers.get("content-disposition")).toMatch(/^attachment; filename="Why habits stick \d{4}-\d\d-\d\d\.mp4"/);
+    expect(await code(await download(bob, versionId))).toEqual([404, "not_found"]);
+    expect((await download(undefined, versionId)).status).toBe(401);
     const part = await file(ann, versionId, "video.mp4", { range: "bytes=2-9" });
     expect([part.status, part.headers.get("content-range"), await part.text()]).toEqual([206, "bytes 2-9/16", "finished"]);
     expect((await file(ann, versionId, "video.mp4", { range: "bytes=16-" })).status).toBe(416);

@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Problem, send } from "@/lib/send";
 import { clock } from "@/lib/video";
-import { Button, Dialog } from "./ui";
+import { Button, buttonClass, Dialog } from "./ui";
 import { VideoHeader } from "./video-header";
 
-/** The finished video of the person. Changes by chat, downloads and posting are later steps. */
+/** The finished video of the person. Changes by chat and posting are later steps. */
 export function SavedReview({ videoId, versionId, title, scenes, seconds }: {
   videoId: string; versionId: string; title: string; scenes: { id: string; title: string; start: number }[]; seconds: number;
 }) {
@@ -63,12 +63,13 @@ export function SavedReview({ videoId, versionId, title, scenes, seconds }: {
             onTimeUpdate={(event) => setSecond(event.currentTarget.currentTime)} onError={() => setBroken(true)}
             className="aspect-[9/16] w-full rounded-[10px] border border-line bg-field" />
           {broken && <p role="alert" className="mt-3 text-[13px] font-medium text-brand">The video could not be loaded. Load the page again.</p>}
+          <a href={`${files}/video.mp4?download=true`} download className={buttonClass({ className: "mt-4 w-full" })}>Download</a>
         </div>
 
         <aside className="lg:w-[264px] lg:shrink-0 lg:border-l lg:border-line lg:pl-7 xl:w-[276px] max-lg:border-t max-lg:border-line max-lg:pt-6">
           <h2 className="mb-2 text-base">Your video is ready</h2>
           <p className="text-[13px] text-muted">{scenes.length} {scenes.length === 1 ? "scene" : "scenes"}, {clock(seconds)}. With the Heart voice and captions.</p>
-          <p className="mt-4 text-[13px] text-muted">Changing it by chat, downloading and posting come in the next steps.</p>
+          <p className="mt-4 text-[13px] text-muted">Changing it by chat and posting come in the next steps.</p>
           {problem && <p role="alert" className="mt-4 text-[13px] font-medium text-brand">{problem}</p>}
           <Button look="plain" className="mt-6 lg:w-full" onClick={() => setAsking(true)}>Edit the storyboard</Button>
         </aside>

@@ -598,9 +598,9 @@ This document is the more exact one, so it wins where the two differ.
   - The app starts a separate program for each `make_video` job instead of a Trigger.dev task. It reports every 3 seconds, and 2 quiet minutes mean that it died.
   - `currentStep` is `voice`, `timing`, `render` or `verify`. `steps`, `cancelRequested` and `triggerRunId` are not used yet. Cancelling ends the job at once, and the worker notices within 3 seconds.
   - Cancelling always returns to Storyboard, with the storyboard still approved. There is no `retry` endpoint: `create-video` starts again and finds the voices that were already made.
-  - Files are kept in `data/files`, so their `store` is `mac`. `GET /api/versions/[id]/files/[name]` sends `video.mp4` or `thumbnail.jpg` to their owner, in parts if the player asks. It takes the place of links that expire.
+  - Files are kept in `data/files`, so their `store` is `mac`. `GET /api/versions/[id]/files/[name]` sends `video.mp4` or `thumbnail.jpg` to their owner, in parts if the player asks. It takes the place of links that expire. With `?download=true` the browser saves the video, named after its title and the day it was made.
   - The words of a scene and their times are saved next to its sound, not in the version. So `voiceResult`, `cueTimes`, `marks` and `checks` are not saved.
-  - Captions are always on. Approving the finished video, downloads and earlier versions are not built yet.
+  - Captions are always on. Approving the finished video and earlier versions are not built yet.
 - **Length of a storyboard.** Gemini is asked for the right number of words. If the result still misses by more than 10%, the screen says so. The app does not ask Gemini again for that, because the free plan allows few requests.
 - **Added endpoints.** Account settings, message history, version list, editable copy, service check, freeing storage and resolving an unclear post.
 

@@ -3,7 +3,7 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 26 December 2026
-**Now:** an approved storyboard becomes a finished video with voice and captions. Micky made the first one, about Barcelona, and likes it. Next comes the download button.
+**Now:** an approved storyboard becomes a finished video with voice and captions. Micky made the first one, about Barcelona, likes it and downloaded it. Next come changes by chat.
 
 ## Done
 
@@ -25,6 +25,7 @@ This is the one report for the whole project. It is updated at the end of every 
 | New video screen | The topic is on the left and three ideas are on the right. A click on an idea starts the storyboard |
 | Storyboard | Written by Gemini and saved in the database, with moving previews without sound. It can be edited, saves by itself, and is locked when approved |
 | Finished video | Made on this Mac from an approved storyboard, with the Heart voice, drawings that follow the spoken words, and captions. The app shows the progress and plays the result. It can be cancelled and tried again |
+| Download | A button under the finished video saves it as an MP4 file, named after the title and the day it was made. Only the owner can download it. Micky tried it |
 | Dashboard | Starts empty, and shows a video once an idea was picked for it |
 | Working order | Every change gets a code review and a manual test before it is committed. Written in [CLAUDE.md](CLAUDE.md) |
 | Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
@@ -39,7 +40,7 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 | 1. Worker and drawing test | The sample pipeline on Trigger.dev, with Gemini planning the drawings | Three new topics look good, and the cost per video is known | Drawings approved. The worker runs on this Mac instead, which costs nothing. Trigger.dev is only needed if the app goes online |
 | 2. Foundation | Email and password sign-in, dashboard, saving | Work survives closing the browser | Built. Videos and storyboards are saved. Settings are not saved yet |
 | 3. Storyboard | Idea chat, storyboard, editing | An idea becomes an approved storyboard | Built. Changing the storyboard by chat comes with step 5 |
-| 4. Video | The full video job, preview, download | A 90-second video is made without help | Video and preview built. Micky made a video from a storyboard of about 60 seconds. Download is next. 90 seconds are not tested yet |
+| 4. Video | The full video job, preview, download | A 90-second video is made without help | Built. Micky made a video from a storyboard of about 60 seconds and downloaded it. 90 seconds are not tested yet |
 | 5. Changes | Chat changes, versions, undo | One scene changes and the others stay the same | Not started |
 | 6. Instagram | Connect, and post now | An approved video appears on Instagram once | Not started |
 | 7. Final checks | Every test in the requirements | All tests pass | Not started |
@@ -47,7 +48,7 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 ## What is still pretend
 
 - Settings are not saved. The API can save them, but the Settings screen does not use it yet.
-- The Post screen still shows sample data. On the Review screen, changes by chat, earlier versions and the download are not built.
+- The Post screen still shows sample data. On the Review screen, changes by chat and earlier versions are not built.
 - Posting sends nothing to Instagram.
 - Usage numbers are samples.
 - The photos are cut out of the approved pictures, so they look a little soft. Sharper ones are needed before release.
@@ -101,6 +102,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key. The voice is inst
 
 ## Log
 
+- **26 December 2026:** The download button passed the tests, the code review, and a check by hand at computer and phone size. The saved file was the same as the original, and another account could not get it. Micky downloaded the Barcelona video. It was not tested on a real phone.
 - **26 December 2026:** The video step passed the code review, the tests, and a check by hand of making, cancelling, failing, trying again and editing. In a 35-second sample, the captions were within 0.04 seconds of the voice at the 13 places that could be measured. Making it took under 2 minutes. No Gemini requests were used.
 - **26 December 2026:** Micky chose to keep the voice and the videos on this Mac instead of in the cloud.
 - **26 December 2026:** The first real storyboard failed, because Gemini did not answer within 60 seconds and the connection was cut. Answers are now read piece by piece, and a silent model is skipped. Micky's next try in the app worked.
