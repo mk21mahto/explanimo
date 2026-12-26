@@ -65,6 +65,8 @@ export type JobStep = "voice" | "timing" | "render" | "verify";
 export type VoiceProgress = "waiting" | "working" | "done";
 /** When a scene starts and ends in the finished video, in seconds. */
 export type SceneTime = { sceneId: string; start: number; end: number };
+/** A suggested change that was confirmed is `applied`. If its video fails or is cancelled, it is `proposed` again. */
+export type ChangeState = "proposed" | "applied" | "dismissed";
 export type JobState = "queued" | "running" | "done" | "failed" | "cancelled";
 
 /** The requirements plan about 150 words for a minute, pauses included. A scene without words stays for 3 seconds. */

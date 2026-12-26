@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { MongoServerError, ObjectId, type Filter, type WithId } from "mongodb";
+import { MongoServerError, ObjectId, type ClientSession, type Filter, type WithId } from "mongodb";
 import { database, type JobRecord, type VersionRecord, type VideoRecord } from "./database.ts";
 import { estimatedSeconds, type Version, type VersionChange, type VersionContent } from "./version-rules.ts";
 import { findVideo } from "./videos.ts";
@@ -42,14 +42,27 @@ export async function reportJob(_id: ObjectId) {
   return matchedCount > 0;
 }
 
-/** Ends a job with the reason. A video that could not be made then needs attention. `only` adds a condition that must still be true. */
+/**
+ * After a change by chat was cancelled or failed, the finished video from before is shown again, and the suggestion is open again.
+ * The answer is false when this job was not about such a change.
+ */
+export async function backToFinished({ videoId, versionId, messageId }: JobRecord, session: ClientSession) {
+  const { messages, versions, videos } = await database();
+  const version = messageId && (await versions.findOne({ _id: versionId }, { session }));
+  if (!version?.basedOn) return false;
+  await videos.updateOne({ _id: videoId, status: "creating", currentVersionId: versionId }, { $set: { status: "ready", currentVersionId: version.basedOn, updatedAt: new Date() } }, { session });
+  await messages.updateOne({ _id: messageId, "change.resultVersionId": versionId }, { $set: { "change.state": "proposed" }, $unset: { "change.resultVersionId": "" } }, { session });
+  return true;
+}
+
+/** Ends a job with the reason. A video that could not be made then needs attention, unless an earlier one can be shown. `only` adds a condition that must still be true. */
 export async function failJob(_id: ObjectId, error: JobRecord["error"], only: Filter<JobRecord> = {}) {
   const { client, jobs, videos } = await database();
   await client.withSession((session) => session.withTransaction(async () => {
     const now = new Date();
     const job = await jobs.findOneAndUpdate(
       { ...only, _id, active: true }, { $set: { state: "failed", active: false, error, finishedAt: now }, $unset: { slot: "" } }, { session });
-    if (job?.kind !== "make_video") return;
+    if (job?.kind !== "make_video" || (await backToFinished(job, session))) return;
     await videos.updateOne({ _id: job.videoId, status: "creating" }, { $set: { status: "needs_attention", updatedAt: now } }, { session });
   }));
 }
@@ -84,7 +97,7 @@ export async function latestJob(videoId: ObjectId) {
 }
 
 /** One record that belongs to a video of this account. */
-async function owned<T extends { videoId: ObjectId }>(accountId: ObjectId, id: string, find: (_id: ObjectId) => Promise<WithId<T> | null>) {
+export async function owned<T extends { videoId: ObjectId }>(accountId: ObjectId, id: string, find: (_id: ObjectId) => Promise<WithId<T> | null>) {
   if (!/^[0-9a-f]{24}$/.test(id)) return undefined;
   const record = await find(new ObjectId(id));
   const video = record && (await findVideo(accountId, record.videoId.toHexString()));
@@ -130,17 +143,39 @@ export async function saveVersion(version: WithId<VersionRecord>, { saveNumber, 
   return same ? newest : undefined;
 }
 
-/** Makes an editable copy of an approved storyboard. Pressed twice, it gives the first copy again. */
-export async function copyVersion({ _id: basedOn, ...version }: WithId<VersionRecord>) {
-  const { client, versions, videos } = await database();
+/** The finished version that a storyboard was made from, also when other unfinished ones lie in between. */
+export async function finishedBefore({ videoId, basedOn }: Pick<VersionRecord, "videoId" | "basedOn">, session?: ClientSession) {
+  const { versions } = await database();
+  let before = basedOn && (await versions.findOne({ _id: basedOn, videoId }, { session }));
+  while (before && !before.result) before = before.basedOn && (await versions.findOne({ _id: before.basedOn, videoId }, { session }));
+  return before ?? undefined;
+}
+
+/** The newest edited storyboard of this finished version that has no video yet. The person left it to go back to the video. */
+async function leftStoryboard({ videoId, _id }: WithId<VersionRecord>, session: ClientSession) {
+  const { versions } = await database();
+  for (const edited of await versions.find({ videoId, source: "edit", result: { $exists: false } }, { session }).sort({ number: -1 }).toArray())
+    if ((await finishedBefore(edited, session))?._id.equals(_id)) return edited;
+}
+
+/**
+ * Makes an editable copy of an approved storyboard. Pressed twice, it gives the first copy again. A change that is being worked out is given up.
+ * For a finished video, a storyboard that was edited before and left comes back instead, so that no edits are lost.
+ */
+export async function copyVersion(old: WithId<VersionRecord>) {
+  const { _id: basedOn, ...version } = old;
+  const { client, jobs, versions, videos } = await database();
   await client.withSession((session) => session.withTransaction(async () => {
-    const now = new Date(), _id = new ObjectId();
+    const left = old.result && (await leftStoryboard(old, session));
+    const now = new Date(), _id = left?._id ?? new ObjectId();
     const video = await videos.findOneAndUpdate(
       { _id: version.videoId, status: { $in: ["storyboard", "ready", "needs_attention"] }, currentVersionId: basedOn },
-      { $set: { status: "storyboard", currentVersionId: _id, updatedAt: now }, $inc: { lastVersionNumber: 1 } },
+      { $set: { status: "storyboard", currentVersionId: _id, updatedAt: now }, $inc: { lastVersionNumber: left ? 0 : 1 } },
       { session, returnDocument: "after" });
     if (!video) return;
-    const { lockedAt: _, result: __, ...content } = version;
+    await jobs.updateOne({ videoId: video._id, kind: "apply_change", active: true }, { $set: { state: "cancelled", active: false, finishedAt: now } }, { session });
+    if (left) return;
+    const { lockedAt: _, result: __, summary: ___, ...content } = version;
     await versions.insertOne(
       { ...content, _id, basedOn, number: video.lastVersionNumber, source: "edit", state: "draft", saveNumber: 0, createdAt: now, updatedAt: now },
       { session });

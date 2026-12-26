@@ -64,7 +64,7 @@ Learn from how they fill the square and tell a small story. Do not copy them.
 ${exampleScenes.map((scene) => JSON.stringify(scene)).join("\n")}`;
 
 /** Says why an answer could not be read at all, or nothing when the error has another cause. */
-function brokenAnswer(error: unknown): string | undefined {
+export function brokenAnswer(error: unknown): string | undefined {
   if (error instanceof SyntaxError) return "The answer was not complete, valid JSON.";
   if (error instanceof z.ZodError)
     return `The answer did not have the right shape: ${error.issues.slice(0, 10).map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ")}.`;

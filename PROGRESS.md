@@ -3,7 +3,7 @@
 This is the one report for the whole project. It is updated at the end of every step.
 
 **Last updated:** 26 December 2026
-**Now:** an approved storyboard becomes a finished video with voice and captions. Micky made the first one, about Barcelona, likes it and downloaded it. Next come changes by chat.
+**Now:** an approved storyboard becomes a finished video with voice and captions. Micky made the first one, about Barcelona, likes it and downloaded it. A finished video can now be changed by chat. Next comes the Instagram option.
 
 ## Done
 
@@ -26,6 +26,7 @@ This is the one report for the whole project. It is updated at the end of every 
 | Storyboard | Written by Gemini and saved in the database, with moving previews without sound. It can be edited, saves by itself, and is locked when approved |
 | Finished video | Made on this Mac from an approved storyboard, with the Heart voice, drawings that follow the spoken words, and captions. The app shows the progress and plays the result. It can be cancelled and tried again |
 | Download | A button under the finished video saves it as an MP4 file, named after the title and the day it was made. Only the owner can download it. Micky tried it |
+| Changes by chat | On a finished video, a person writes what to change. The app shows which scenes would change and the new length, and only a yes makes a new version. Scenes that are not named stay the same. Earlier versions can be restored, and the storyboard has a way back to the finished video. One change usually uses 1 Gemini request and never more than 3. Not yet tested with a real Gemini answer |
 | Dashboard | Starts empty, and shows a video once an idea was picked for it |
 | Working order | Every change gets a code review and a manual test before it is committed. Written in [CLAUDE.md](CLAUDE.md) |
 | Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
@@ -39,16 +40,16 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 | 0. Scaffold and layout | App skeleton, key list, this report, every screen with sample data | Micky can click through the whole app | Built, waiting for Micky's look |
 | 1. Worker and drawing test | The sample pipeline on Trigger.dev, with Gemini planning the drawings | Three new topics look good, and the cost per video is known | Drawings approved. The worker runs on this Mac instead, which costs nothing. Trigger.dev is only needed if the app goes online |
 | 2. Foundation | Email and password sign-in, dashboard, saving | Work survives closing the browser | Built. Videos and storyboards are saved. Settings are not saved yet |
-| 3. Storyboard | Idea chat, storyboard, editing | An idea becomes an approved storyboard | Built. Changing the storyboard by chat comes with step 5 |
+| 3. Storyboard | Idea chat, storyboard, editing | An idea becomes an approved storyboard | Built. The storyboard itself cannot be changed by chat yet, only the finished video |
 | 4. Video | The full video job, preview, download | A 90-second video is made without help | Built. Micky made a video from a storyboard of about 60 seconds and downloaded it. 90 seconds are not tested yet |
-| 5. Changes | Chat changes, versions, undo | One scene changes and the others stay the same | Not started |
+| 5. Changes | Chat changes, versions, undo | One scene changes and the others stay the same | Built for finished videos. A first change with a real Gemini answer is still to come |
 | 6. Instagram | Connect, and post now | An approved video appears on Instagram once | Not started |
 | 7. Final checks | Every test in the requirements | All tests pass | Not started |
 
 ## What is still pretend
 
 - Settings are not saved. The API can save them, but the Settings screen does not use it yet.
-- The Post screen still shows sample data. On the Review screen, changes by chat and earlier versions are not built.
+- The Post screen still shows sample data.
 - Posting sends nothing to Instagram.
 - Usage numbers are samples.
 - The photos are cut out of the approved pictures, so they look a little soft. Sharper ones are needed before release.
@@ -68,6 +69,11 @@ Found in the code reviews and tests of 26 December 2026. None of them is urgent.
 - If the Mac really sleeps while a video is made, the person only reads "Something went wrong on our side". A clearer message would help.
 - If the real voice is longer than 99 seconds although the estimate fitted, the page still offers "Try again", but only "Edit the storyboard" helps.
 - If starting the video fails after the storyboard was locked, the storyboard still looks editable until the page is loaded again.
+- If a finished video was edited several times and an earlier version was then restored, "Edit the storyboard" can bring back a storyboard that was already replaced (`leftStoryboard` in `storyboards.ts`).
+- Once a storyboard was edited and left, "Edit the storyboard" always opens that edit. There is no fresh start from the finished video.
+- Edits left in the storyboard of version 1 are not in a version 2 that was made by chat, and the screen does not say so.
+- Opening the storyboard while a change by chat is being worked out cancels the change, and its text does not come back.
+- A video that failed after its storyboard was edited has no direct way back to the finished one. "Edit the storyboard" leads there.
 - Old videos and voices in `data/files` are never deleted.
 - If the worker is killed in the middle of a video, its hidden Chrome and its temporary folder stay behind.
 
@@ -104,6 +110,7 @@ The voice (Kokoro) and the video maker (Remotion) need no key. The voice is inst
 
 ## Log
 
+- **26 December 2026:** Changes by chat passed the tests, the code review, and a check by hand at computer and phone size with made-up answers. Micky could not find the chat after pressing "Edit the storyboard", so the chat box got a frame and a clearer name, and the storyboard got a way back to the video. The review found that the chat could keep waiting forever when a suggestion was dismissed in another tab. That is fixed and was checked by hand. No Gemini requests were used, and it was not tested on a real phone.
 - **26 December 2026:** Getting ideas failed twice for Micky. Ideas now ask Gemini 3.5 Flash first, then 3.8 Flash. If one of them is overloaded, there is a second round after 5 seconds, with at most 4 requests for one click. It passed the tests and the code review, and Micky then got ideas in the app.
 - **26 December 2026:** The download button passed the tests, the code review, and a check by hand at computer and phone size. The saved file was the same as the original, and another account could not get it. Micky downloaded the Barcelona video. It was not tested on a real phone.
 - **26 December 2026:** The video step passed the code review, the tests, and a check by hand of making, cancelling, failing, trying again and editing. In a 35-second sample, the captions were within 0.04 seconds of the voice at the 13 places that could be measured. Making it took under 2 minutes. No Gemini requests were used.

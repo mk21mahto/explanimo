@@ -87,7 +87,7 @@ export const sceneSchema = z.object({
 });
 
 /** Something the person should check before the video is made. Only asked for in the app, not in the drawing test. */
-const claimSchema = z.object({ scene: z.string(), text: z.string(), reason: z.string() });
+export const claimSchema = z.object({ scene: z.string(), text: z.string(), reason: z.string() });
 
 export const storyboardSchema = z.object({ title: z.string(), scenes: z.array(sceneSchema), claims: z.array(claimSchema).optional() });
 

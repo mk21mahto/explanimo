@@ -14,7 +14,11 @@ import { Button, Dialog } from "./ui";
 import { VideoHeader } from "./video-header";
 
 /** The storyboard of the person's own video. Every change is saved by itself. */
-export function SavedStoryboard({ videoId, title, version }: { videoId: string; title: string; version: Version }) {
+export function SavedStoryboard({ videoId, title, version, finishedId }: {
+  videoId: string; title: string; version: Version;
+  /** The finished version that this storyboard was made from. The person can go back to it. */
+  finishedId?: string;
+}) {
   const router = useRouter();
   const { saver, content, status, problem: unsaved, offered } = useAutosave(version);
   const change = (next: VersionContent) => saver.change(next);
@@ -96,6 +100,13 @@ export function SavedStoryboard({ videoId, title, version }: { videoId: string; 
     router.refresh();
   });
 
+  const backToVideo = () => run(async () => {
+    // Edits that do not reach the server stay in this browser, and the header says so.
+    if (!locked && !offered && !(await saver.saveAll())) return;
+    await send("POST", `/api/videos/${videoId}/undo`, { versionId: finishedId });
+    router.push(`/videos/${videoId}/review`);
+  });
+
   const open = openClaims(content);
   const seconds = estimatedSeconds(scenes);
   const tooLong = seconds > maxSeconds;
@@ -114,6 +125,14 @@ export function SavedStoryboard({ videoId, title, version }: { videoId: string; 
         <span role="status" className="text-[13px] text-muted">{locked ? "Approved" : status === "saved" ? "Saved" : unsaved ? "Not saved yet" : "Saving"}</span>
         {!locked && <Button look="quiet" disabled={!history.length || fixed} className="disabled:opacity-40" onClick={undo}>Undo</Button>}
       </VideoHeader>
+      {finishedId && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-line bg-field px-4 py-3">
+          <p className="min-w-0 text-[13px] leading-relaxed sm:flex-1">
+            <span className="font-medium">Your finished video is still saved.</span> To change it by chat, go back to it. Your edits here stay saved too.
+          </p>
+          <Button small disabled={busy} onClick={backToVideo}>Back to the video</Button>
+        </div>
+      )}
       {trouble && (
         <p role="alert" className="mt-4 flex flex-wrap items-center gap-x-4 text-[13px] font-medium text-brand">
           {trouble}

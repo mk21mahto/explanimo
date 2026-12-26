@@ -24,8 +24,10 @@ function stepText({ state, currentStep, rendered = 0 }: Job) {
 }
 
 /** Shown while the person's own video is being made, or when that failed. It asks for news every 2 seconds. */
-export function SavedCreating({ title, videoId, versionId, saveNumber, scenes, job: first }: {
+export function SavedCreating({ title, videoId, versionId, saveNumber, scenes, isChange, job: first }: {
   title: string; videoId: string; versionId: string; saveNumber: number; scenes: VersionScene[]; job: Job;
+  /** A new version after a change by chat. If it is cancelled or fails, the finished video from before is shown again. */
+  isChange: boolean;
 }) {
   const router = useRouter();
   const [job, setJob] = useState(first);
@@ -35,7 +37,7 @@ export function SavedCreating({ title, videoId, versionId, saveNumber, scenes, j
 
   useEffect(() => {
     // The page then shows the finished video, or the storyboard after a cancel in another tab.
-    if (job.state === "done" || job.state === "cancelled") return router.refresh();
+    if (job.state === "done" || job.state === "cancelled" || (job.state === "failed" && isChange)) return router.refresh();
     if (!working) return;
     let current = true;
     const timer = setInterval(async () => {
@@ -46,7 +48,7 @@ export function SavedCreating({ title, videoId, versionId, saveNumber, scenes, j
       if (news && current) setJob(news);
     }, 2000);
     return () => { current = false; clearInterval(timer); };
-  }, [job.id, job.state, working, router]);
+  }, [job.id, job.state, working, isChange, router]);
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
@@ -60,13 +62,13 @@ export function SavedCreating({ title, videoId, versionId, saveNumber, scenes, j
     }
     setBusy(false);
   }
-  const cancel = () => run(async () => { await send("POST", `/api/jobs/${job.id}/cancel`, {}); router.push(`/videos/${videoId}/storyboard`); });
+  const cancel = () => run(async () => { await send("POST", `/api/jobs/${job.id}/cancel`, {}); router.push(`/videos/${videoId}/${isChange ? "review" : "storyboard"}`); });
   const again = () => run(async () => setJob((await send("POST", `/api/versions/${versionId}/create-video`, { saveNumber })).job));
   const edit = () => run(async () => { await send("POST", `/api/versions/${versionId}/copy`, {}); router.push(`/videos/${videoId}/storyboard`); });
 
   const voiceOf = (id: string) => job.sceneProgress?.find(({ sceneId }) => sceneId === id)?.voice;
   const speaking = scenes.find(({ id }) => voiceOf(id) === "working");
-  const failed = job.state === "failed";
+  const failed = job.state === "failed" && !isChange;
 
   return (
     <>
@@ -74,10 +76,10 @@ export function SavedCreating({ title, videoId, versionId, saveNumber, scenes, j
       <div className="m-auto flex w-full max-w-[664px] flex-col gap-8 py-6 sm:flex-row lg:gap-14 lg:py-10">
         <SceneStill scene={speaking ?? scenes[0]!} className="w-[160px] shrink-0 self-center sm:w-[220px] sm:self-start" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-[32px] leading-[1.15] lg:text-[42px]">{failed ? "The video is not finished" : "Creating your video"}</h2>
+          <h2 className="text-[32px] leading-[1.15] lg:text-[42px]">{failed ? "The video is not finished" : isChange ? "Making the new version" : "Creating your video"}</h2>
           {failed
             ? <p role="alert" className="mt-2 text-muted">{describe(job.error)} Your storyboard is saved.</p>
-            : <p className="mt-2 text-muted">This takes a few minutes. You can close this page, but leave the Mac on and open.</p>}
+            : <p className="mt-2 text-muted">This takes a few minutes. You can close this page, but leave the Mac on and open.{isChange && " Your last video stays saved."}</p>}
           {!failed && (
             <>
               <p className="mb-2 mt-7 text-[13px]" aria-live="polite">{job.state === "done" ? "Finished" : stepText(job)}</p>

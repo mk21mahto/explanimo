@@ -40,6 +40,9 @@ export type VideoChange = z.infer<typeof videoChange>;
 /** What `POST /api/videos/[id]/chat` accepts. */
 export const chatRequest = z.strictObject({ text });
 
+/** What `POST /api/videos/[id]/undo` accepts. */
+export const undoRequest = z.strictObject({ versionId: z.string().regex(/^[0-9a-f]{24}$/) });
+
 export type VideoStatus = "idea" | "storyboard" | "creating" | "ready" | "publishing" | "posted" | "needs_attention";
 export type Idea = { topic: string; angle?: Angle };
 

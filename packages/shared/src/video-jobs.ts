@@ -1,6 +1,6 @@
 import { MongoServerError, ObjectId, type WithId } from "mongodb";
 import { database, type JobRecord, type VersionRecord } from "./database.ts";
-import { endQuietJobs } from "./storyboards.ts";
+import { backToFinished, endQuietJobs } from "./storyboards.ts";
 
 /** Statuses in which a video can be made from the version on screen. */
 const canStart = ["storyboard", "needs_attention"] as const;
@@ -69,15 +69,18 @@ export async function finishVideo({ _id, videoId, versionId }: WithId<JobRecord>
   }));
 }
 
-/** Stops a job. The worker notices within a few seconds. The storyboard stays approved, and finished voices are kept. */
-export async function cancelVideo({ _id, videoId }: WithId<JobRecord>) {
+/**
+ * Stops making a video, or working out a change. The worker notices within a few seconds, and finished voices are kept.
+ * The storyboard stays approved. After a change by chat, the finished video from before is shown again.
+ */
+export async function cancelJob({ _id, videoId }: WithId<JobRecord>) {
   const { client, jobs, videos } = await database();
   return client.withSession((session) => session.withTransaction(async () => {
     const now = new Date();
     const job = await jobs.findOneAndUpdate(
-      { _id, kind: "make_video", active: true }, { $set: { state: "cancelled", active: false, finishedAt: now }, $unset: { slot: "" } },
+      { _id, kind: { $in: ["make_video", "apply_change"] }, active: true }, { $set: { state: "cancelled", active: false, finishedAt: now }, $unset: { slot: "" } },
       { session, returnDocument: "after" });
-    if (job) await videos.updateOne({ _id: videoId, status: "creating" }, { $set: { status: "storyboard", updatedAt: now } }, { session });
+    if (job?.kind === "make_video" && !(await backToFinished(job, session))) await videos.updateOne({ _id: videoId, status: "creating" }, { $set: { status: "storyboard", updatedAt: now } }, { session });
     return job ?? undefined;
   }));
 }

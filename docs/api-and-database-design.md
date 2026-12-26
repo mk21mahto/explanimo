@@ -85,6 +85,7 @@ A version holds the content (what Micky approves) and the results (what the work
 | `videoId`, `number` | Id, number | Unique together: 1, 2, 3 and so on |
 | `basedOn?` | Id | The version it was made from |
 | `source` | choice | `storyboard`, `edit` or `change` |
+| `summary?` | text | What a change by chat did, in one sentence |
 | `state` | choice | `draft` or `locked` |
 | `saveNumber` | number | Goes up by 1 with each autosave |
 | `targetSeconds`, `voice`, `accentColour`, `captionsOn` | mixed | The settings used for this version |
@@ -119,7 +120,7 @@ Each entry in `scenes`:
 | --- | --- | --- |
 | `videoId`, `versionId?` | Id | What the job works on |
 | `kind` | choice | `write_storyboard`, `apply_change`, `make_video` |
-| `messageId?` | Id | The chat request behind an `apply_change` job |
+| `messageId?` | Id | The chat request behind an `apply_change` job, or the suggestion that a `make_video` job carries out |
 | `state` | choice | `queued`, `running`, `done`, `failed`, `cancelled` |
 | `active` | yes or no | Yes while queued or running. Only one active job per video |
 | `slot?` | text | Set to `video` while a `make_video` job runs. Only one job can hold it, across all accounts |
@@ -141,9 +142,8 @@ Each entry in `scenes`:
 | `place` | choice | `idea`, `storyboard` or `review` |
 | `role` | choice | `user` or `assistant` |
 | `text` | text | Up to 10,000 characters |
-| `sceneIds?` | list | Scenes the user selected first |
 | `angles?` | list | Three suggested angles, in the idea chat |
-| `change?` | object | `state` (`proposed`, `applied`, `dismissed`, `failed`), `summary`, `edits`, `rebuild`, `resultVersionId?` |
+| `change?` | object | `state` (`proposed`, `applied`, `dismissed`), `summary`, `content` (all scenes and claims of the new version), `seconds` (how long it will be), `resultVersionId?` |
 | `createdAt` | date |  |
 
 ### posts
@@ -287,12 +287,14 @@ Only the changes described in this section are allowed. Anything else answers `w
 | 2 | The user presses “Create video” |
 | 3 | The finished file passes every check |
 | 4 | The user confirms a chat change |
-| 5 | The user makes an editable copy, which removes the approval |
+| 5 | The user makes an editable copy, which removes the approval. If an edited storyboard of this finished version was left before, that one comes back |
 | 6 | A step fails after all its tries |
 | 7 | The user presses “Retry” |
 | 8 | The user presses “Post now” on an approved video |
 | 9 | Instagram confirms the post |
 | 10 | Posting fails or its result is unclear |
+
+From a storyboard that was made from a finished video, the user can go back to Ready without making anything again. The edited storyboard stays saved.
 
 Cancelling a running job returns the video to Storyboard, or to Ready if an earlier version was finished. Resolving a posting problem moves it from Needs attention to Posted or back to Ready. Making an editable copy of a posted video also leads to Storyboard, and the published post stays as it is.
 
@@ -390,7 +392,7 @@ The error column lists only what is special to that endpoint. The general errors
 | `POST /api/videos/[id]/restore` | None | `200` `video` |  |
 | `POST /api/videos/[id]/duplicate` | `requestId` | `201` `video`, as a new draft |  |
 | `GET /api/videos/[id]/versions` | None | `200` `items`: number, date, summary, whether the file still exists |  |
-| `POST /api/videos/[id]/undo` | `versionId` | `200` `video`, `version` | `job_running`, `too_late` |
+| `POST /api/videos/[id]/undo` | `versionId` | `200` `video` | `job_running`, `wrong_status` |
 
 ### Idea and storyboard
 
@@ -406,9 +408,9 @@ The error column lists only what is special to that endpoint. The general errors
 | --- | --- | --- | --- |
 | `GET /api/versions/[id]` | None | `200` `version` |  |
 | `PATCH /api/versions/[id]` | `saveNumber`, `set` | `200` `saveNumber`, `estimatedSeconds`, `problems` | `save_conflict`, `version_locked` |
-| `POST /api/versions/[id]/copy` | None | `201` `version`, editable | `job_running`, `too_late` |
+| `POST /api/versions/[id]/copy` | None | `201` `version`, editable. For a finished version, the edited storyboard that was left before, which can already be approved | `job_running`, `too_late` |
 | `POST /api/versions/[id]/create-video` | `saveNumber`, `continueWithOpenClaims?` | `202` `job`. A second press returns the same job. After a failed or cancelled job it starts a new one | `save_conflict`, `too_long`, `claims_open`, `service_limit` |
-| `POST /api/versions/[id]/changes` | `text`, `sceneIds?` | `202` `job`, `message` | `job_running`, `service_limit` |
+| `POST /api/versions/[id]/changes` | `text` | `202` `job` | `job_running`, `wrong_status` |
 | `POST /api/versions/[id]/approve` | None | `200` `video`, `post` with a suggested caption | `wrong_status` |
 | `GET /api/versions/[id]/files` | `?download=true` | `200` links to video, thumbnail and voice, and `expiresAt` |  |
 | `DELETE /api/versions/[id]/files` | None | `204`. Frees storage and keeps the storyboard | `wrong_status` for the current or posted version |
@@ -420,8 +422,8 @@ A chat change to a storyboard is applied at once as a new version. A change to a
 
 | Endpoint | Request | Answer | Special errors |
 | --- | --- | --- | --- |
-| `POST /api/messages/[id]/confirm` | None | `202` `version`, `job` | `wrong_status`, `job_running`, `too_long` |
-| `POST /api/messages/[id]/dismiss` | None | `204` | `wrong_status` |
+| `POST /api/messages/[id]/confirm` | None | `202` `job` | `wrong_status`, `job_running`, `too_long` |
+| `POST /api/messages/[id]/dismiss` | None | `200` `dismissed` | `wrong_status` |
 
 ### Jobs
 
@@ -540,21 +542,22 @@ The real answer has three angles and the whole video. It arrives in one piece, b
 
 ### A change request: `POST /api/versions/[id]/changes`
 
-For a finished video, the job ends with a message like this. Nothing is rebuilt until Micky confirms it.
+For a finished video, the job ends with a saved message like this. Nothing is rebuilt until Micky confirms it.
 
 ```json
 {
-  "id": "6b2c11d09a1d4c0012ab34ef",
   "role": "assistant",
-  "text": "I'll simplify scene 2 and record it again. The other scenes stay the same.",
+  "text": "Scene 2 uses simpler words.",
   "change": {
     "state": "proposed",
-    "summary": "Simpler narration in scene 2",
-    "sceneIds": ["colors"],
-    "rebuild": ["voice", "timing", "render"]
+    "summary": "Scene 2 uses simpler words.",
+    "content": { "scenes": [], "claims": [] },
+    "seconds": 56.4
   }
 }
 ```
+
+In a real message, `content` holds every scene of the new version. If the wish is unclear or not possible, the message has only `text`, with a question or the closest thing that is possible.
 
 ### What is sent to Instagram
 
@@ -576,7 +579,7 @@ This table is the starting point for the screen design. If a screen turns out to
 | Sign in | Nothing | log in, create an account |
 | Dashboard | `GET /api/videos` | new video, search, filter, duplicate, delete |
 | Idea | `GET /api/videos/[id]`, messages | chat, pick an angle, write the storyboard |
-| Storyboard | `GET /api/videos/[id]`, messages | autosave, chat change, create video, undo |
+| Storyboard | `GET /api/videos/[id]`, messages | autosave, chat change, create video, undo, back to the finished video |
 | Creating | `GET /api/jobs/[id]` every 2 seconds | cancel, retry |
 | Review | `GET /api/videos/[id]`, versions, files, messages | chat change, confirm or dismiss, editable copy, undo, download, approve |
 | Publish | `GET /api/videos/[id]`, `GET /api/instagram`, files | edit caption, new caption, cover, post now, retry, resolve |
@@ -600,7 +603,13 @@ This document is the more exact one, so it wins where the two differ.
   - Cancelling always returns to Storyboard, with the storyboard still approved. There is no `retry` endpoint: `create-video` starts again and finds the voices that were already made.
   - Files are kept in `data/files`, so their `store` is `mac`. `GET /api/versions/[id]/files/[name]` sends `video.mp4` or `thumbnail.jpg` to their owner, in parts if the player asks. It takes the place of links that expire. With `?download=true` the browser saves the video, named after its title and the day it was made.
   - The words of a scene and their times are saved next to its sound, not in the version. So `voiceResult`, `cueTimes`, `marks` and `checks` are not saved.
-  - Captions are always on. Approving the finished video and earlier versions are not built yet.
+  - Captions are always on. Approving the finished video is not built yet.
+- **Changes by chat, first part.** Built on 26 December 2026, for finished videos only. The chat beside the storyboard is not built yet.
+  - The app itself runs the `apply_change` job. Gemini names only the scenes that are different, and the app puts them into the video, so the other scenes cannot change. One change uses at most 3 Gemini requests, and usually 1. Gemini 3.5 Flash is asked first.
+  - The Review page loads the chat and the versions itself, so there are no endpoints for messages and the version list yet. It shows only the latest request, and scenes are named in the text.
+  - The yes locks the new version at once. If its video fails or is cancelled, the finished version from before is shown again and the suggestion stays open.
+  - A new request cannot wait in line. The one that is running can be cancelled.
+  - The numbers on the screen count finished versions only. Every finished version is kept for now.
 - **Length of a storyboard.** Gemini is asked for the right number of words. If the result still misses by more than 10%, the screen says so. The app does not ask Gemini again for that, because the free plan allows few requests.
 - **Added endpoints.** Account settings, message history, version list, editable copy, service check, freeing storage and resolving an unclear post.
 

@@ -17,9 +17,9 @@ export default async function CreatingPage({ params, searchParams }: PageProps<"
   if (!version || job?.kind !== "make_video") notFound();
   // It was cancelled or finished a moment ago.
   if (job.state === "cancelled") redirect(`/videos/${id}/storyboard`);
-  if (job.state === "done") redirect(`/videos/${id}/review`);
+  if (job.state === "done" || (job.state === "failed" && version.source === "change")) redirect(`/videos/${id}/review`);
   return (
     <SavedCreating key={job._id.toHexString()} title={video.title} videoId={id} versionId={version._id.toHexString()} saveNumber={version.saveNumber}
-      scenes={version.scenes} job={toJob(job)} />
+      scenes={version.scenes} isChange={version.source === "change"} job={toJob(job)} />
   );
 }

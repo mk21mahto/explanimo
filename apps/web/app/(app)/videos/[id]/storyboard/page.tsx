@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { latestJob, toVersion } from "@explanimo/shared/storyboards";
+import { finishedBefore, latestJob, toVersion } from "@explanimo/shared/storyboards";
 import { SavedStoryboard } from "@/components/saved-storyboard";
 import { Storyboard } from "@/components/storyboard";
 import { Writing } from "@/components/writing";
@@ -20,5 +20,6 @@ export default async function StoryboardPage({ params, searchParams }: PageProps
     return <Writing key={job._id.toHexString()} videoId={id} title={video.title} job={toJob(job)} />;
   }
   if (!version) notFound();
-  return <SavedStoryboard key={version._id.toHexString()} videoId={id} title={video.title} version={toVersion(version)} />;
+  const finished = await finishedBefore(version);
+  return <SavedStoryboard key={version._id.toHexString()} videoId={id} title={video.title} version={toVersion(version)} finishedId={finished?._id.toHexString()} />;
 }

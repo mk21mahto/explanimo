@@ -1,7 +1,7 @@
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import type { Defaults, Pronunciation } from "./account-rules.ts";
 import type { SavedFile } from "./files.ts";
-import type { JobStep, JobState, SceneTime, VersionContent, VoiceProgress } from "./version-rules.ts";
+import type { ChangeState, JobStep, JobState, SceneTime, VersionContent, VoiceProgress } from "./version-rules.ts";
 import type { Angle, Idea, VideoStatus } from "./video-rules.ts";
 
 export type AccountRecord = {
@@ -54,10 +54,14 @@ export type VideoRecord = {
 
 export type MessageRecord = {
   videoId: ObjectId;
-  place: "idea";
+  /** The version on screen when this was written. Only for the chat about a finished video. */
+  versionId?: ObjectId;
+  place: "idea" | "review";
   role: "user" | "assistant";
   text: string;
   angles?: Angle[];
+  /** A suggested change. Nothing happens until the person says yes. `seconds` is how long the video will be, and `content` is all of the new version. */
+  change?: { state: ChangeState; summary: string; content: VersionContent; seconds: number; resultVersionId?: ObjectId };
   createdAt: Date;
 };
 
@@ -66,7 +70,9 @@ export type VersionRecord = VersionContent & {
   number: number;
   /** The version it was made from. */
   basedOn?: ObjectId;
-  source: "storyboard" | "edit";
+  source: "storyboard" | "edit" | "change";
+  /** What a change by chat did, in one sentence. */
+  summary?: string;
   /** A locked version is approved and never changes. */
   state: "draft" | "locked";
   /** Goes up with each autosave, so that an older tab cannot overwrite a newer one. */
@@ -85,7 +91,9 @@ export type JobRecord = {
   videoId: ObjectId;
   /** The version this job made, or the one it makes a video from. */
   versionId?: ObjectId;
-  kind: "write_storyboard" | "make_video";
+  kind: "write_storyboard" | "apply_change" | "make_video";
+  /** The request behind an `apply_change` job, or the suggestion that a `make_video` job carries out. */
+  messageId?: ObjectId;
   state: JobState;
   /** True while queued or running. */
   active: boolean;
