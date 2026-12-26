@@ -9,7 +9,8 @@ export function isTimeZone(value: string) {
   }
 }
 
-const defaults = z.strictObject({
+/** The choices for every video. An account keeps its own defaults. */
+export const videoSettings = z.strictObject({
   voice: z.enum(["af_heart"]),
   targetSeconds: z.union([z.literal(30), z.literal(60), z.literal(90)]),
 });
@@ -18,7 +19,7 @@ const pronunciation = z.strictObject({
   say: z.string().trim().min(1).max(100),
 });
 
-export type Defaults = z.infer<typeof defaults>;
+export type Defaults = z.infer<typeof videoSettings>;
 export type Pronunciation = z.infer<typeof pronunciation>;
 
 export const passwordLength = { min: 12, max: 128 };
@@ -42,7 +43,7 @@ export const loginRequest = z.strictObject({ email: emailAddress, password: z.st
 /** What `PATCH /api/me` accepts. Unknown fields are refused. */
 export const accountChange = z.strictObject({
   timeZone: z.string().max(100).refine(isTimeZone, "Unknown time zone").optional(),
-  defaults: defaults.partial().optional(),
+  defaults: videoSettings.partial().optional(),
   pronunciations: z.array(pronunciation).max(200).optional(),
 });
 export type AccountChange = z.infer<typeof accountChange>;

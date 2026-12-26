@@ -2,14 +2,13 @@
 
 // Keeps the sample data while the user clicks around. Reloading the page starts again.
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { headphones, sampleBin, sampleVideos, type Video } from "./sample-data";
-import { newId } from "./video";
+import { headphones, type Video } from "./sample-data";
 
 type BinItem = { id: string; title: string; daysLeft: number; video?: Video };
 
 function useStudioState() {
-  const [videos, setVideos] = useState(sampleVideos);
-  const [bin, setBin] = useState<BinItem[]>(sampleBin);
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [bin, setBin] = useState<BinItem[]>([]);
   const [connected, setConnected] = useState(true);
   const [message, setMessage] = useState("");
 
@@ -26,21 +25,13 @@ function useStudioState() {
     setConnected,
     message,
     notify: setMessage,
-    /** Changes a video, and adds the new one to the dashboard the first time. */
+    /** Changes a sample video. These are only seen through /screens, never on the dashboard. */
     update(id: string, change: Partial<Video>) {
       setVideos((all) =>
         all.some((video) => video.id === id)
           ? all.map((video) => (video.id === id ? { ...video, ...change } : video))
           : [{ ...headphones, ...change }, ...all],
       );
-    },
-    duplicate(video: Video) {
-      const copy: Video = { ...video, id: newId(), title: `${video.title} (copy)`, status: "idea", when: "just now" };
-      setVideos((all) => [copy, ...all]);
-    },
-    moveToBin(video: Video) {
-      setVideos((all) => all.filter(({ id }) => id !== video.id));
-      setBin((all) => [{ id: video.id, title: video.title, daysLeft: 30, video }, ...all]);
     },
     restore(item: BinItem) {
       setBin((all) => all.filter(({ id }) => id !== item.id));

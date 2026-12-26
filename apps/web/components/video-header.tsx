@@ -5,12 +5,12 @@ import type { Video } from "@/lib/sample-data";
 
 type Step = "Idea" | "Storyboard" | "Video" | "Post";
 
-/** The title and the four steps on top of every video screen. */
-export function VideoHeader({ video, title = video.title, step, children }: { video: Video; title?: string; step: Step; children?: ReactNode }) {
+/** The title and the four steps on top of every video screen. Without a sample video, the other steps cannot be opened yet. */
+export function VideoHeader({ video, title = video?.title, step, children }: { video?: Video; title?: string; step: Step; children?: ReactNode }) {
   const steps: Record<Step, string> = {
     Idea: "idea",
     Storyboard: "storyboard",
-    Video: video.status === "creating" ? "creating" : "review",
+    Video: video?.status === "creating" ? "creating" : "review",
     Post: "publish",
   };
   return (
@@ -20,7 +20,12 @@ export function VideoHeader({ video, title = video.title, step, children }: { vi
       <h1 className="text-[17px] max-lg:min-w-0 max-lg:flex-1 max-lg:text-xl">{title}</h1>
       <div className="flex items-center gap-4 empty:hidden lg:contents">{children}</div>
       <nav aria-label="Steps" className="flex text-[13px] max-lg:w-full max-lg:justify-between sm:max-lg:justify-start sm:gap-7 lg:ml-auto">
-        {(Object.keys(steps) as Step[]).map((name) => (
+        {(Object.keys(steps) as Step[]).map((name) => !video ? (
+          <span key={name} aria-current={name === step ? "step" : undefined}
+            className={`border-b-2 pb-1 max-lg:pt-3 ${name === step ? "border-brand font-medium text-brand" : "border-transparent text-muted"}`}>
+            {name}
+          </span>
+        ) : (
           <Link key={name} href={`/videos/${video.id}/${steps[name]}`} aria-current={name === step ? "step" : undefined}
             className={`border-b-2 pb-1 max-lg:pt-3 ${name === step ? "border-brand font-medium text-brand" : "border-transparent text-muted hover:text-ink"}`}>
             {name}

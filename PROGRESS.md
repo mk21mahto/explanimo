@@ -2,8 +2,8 @@
 
 This is the one report for the whole project. It is updated at the end of every step.
 
-**Last updated:** 25 December 2026
-**Now:** sign-in with email and password is finished. It passed the manual test, and Micky has logged in and out.
+**Last updated:** 26 December 2026
+**Now:** an idea becomes a storyboard that can be edited and approved. Micky made the first one with real AI answers. Next comes the voice and the finished video.
 
 ## Done
 
@@ -21,6 +21,10 @@ This is the one report for the whole project. It is updated at the end of every 
 | Design documents in the repository | [Three documents with eight diagrams](docs/README.md) |
 | Database access | The MongoDB login works from the Mac, and the app saves accounts and sessions there |
 | Sign-in backend | Sign-up, login, 30-day sessions, sign-out, a limit on wrong passwords, password reset by command, and blocking of disabled accounts. Tested on the real database, and by hand in the browser. Not tested on a real phone |
+| Drawings planned by AI | Gemini places ready-made animated parts, and the app checks every plan and sends mistakes back. Micky is happy with how the test drawings look |
+| New video screen | The topic is on the left and three ideas are on the right. A click on an idea starts the storyboard |
+| Storyboard | Written by Gemini and saved in the database, with moving previews without sound. It can be edited, saves by itself, and is locked when approved |
+| Dashboard | Starts empty, and shows a video once an idea was picked for it |
 | Working order | Every change gets a code review and a manual test before it is committed. Written in [CLAUDE.md](CLAUDE.md) |
 | Branch rule | Work goes to `dev`, then is merged into `main`. Written in [CLAUDE.md](CLAUDE.md) |
 
@@ -31,9 +35,9 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 | Step | What is built | Finished when | State |
 | --- | --- | --- | --- |
 | 0. Scaffold and layout | App skeleton, key list, this report, every screen with sample data | Micky can click through the whole app | Built, waiting for Micky's look |
-| 1. Worker and drawing test | The sample pipeline on Trigger.dev, with Gemini planning the drawings | Three new topics look good, and the cost per video is known | Not started |
-| 2. Foundation | Email and password sign-in, dashboard, saving | Work survives closing the browser | Sign-in built. Saving videos is not started |
-| 3. Storyboard | Idea chat, storyboard, editing | An idea becomes an approved storyboard | Not started |
+| 1. Worker and drawing test | The sample pipeline on Trigger.dev, with Gemini planning the drawings | Three new topics look good, and the cost per video is known | Drawings approved. The worker on Trigger.dev is not started |
+| 2. Foundation | Email and password sign-in, dashboard, saving | Work survives closing the browser | Built. Videos and storyboards are saved. Settings are not saved yet |
+| 3. Storyboard | Idea chat, storyboard, editing | An idea becomes an approved storyboard | Built. Changing the storyboard by chat comes with step 5 |
 | 4. Video | The full video job, preview, download | A 90-second video is made without help | Not started |
 | 5. Changes | Chat changes, versions, undo | One scene changes and the others stay the same | Not started |
 | 6. Instagram | Connect, and post now | An approved video appears on Instagram once | Not started |
@@ -41,10 +45,21 @@ The order below comes from the system design. Micky moved sign-in ahead of step 
 
 ## What is still pretend
 
-- Videos and settings are not saved. The account settings can be saved through the API, but the Settings screen does not use it yet. Reloading the page brings the sample data back.
+- Settings are not saved. The API can save them, but the Settings screen does not use it yet.
+- The Creating, Review and Post screens still show sample data.
 - Posting sends nothing to Instagram.
-- AI answers, video progress and usage numbers are samples. There is no sound and no video file yet.
+- Video progress and usage numbers are samples. There is no sound and no video file yet.
 - The photos are cut out of the approved pictures, so they look a little soft. Sharper ones are needed before release.
+
+## Known points
+
+Found in the code review of 26 December 2026. None of them is urgent.
+
+- An idea can still be changed while its storyboard is being written. If an answer gets lost, two ideas can get mixed.
+- If the answer with the first ideas gets lost and the topic is then changed, the old topic can get mixed with the new idea.
+- Topics without a chosen idea count among the 30 newest videos that Gemini is told about (`chat/route.ts` calls `listVideos` without `chosen: true`).
+- The dashboard shows only the newest 30 videos and does not say so.
+- Gemini 3.8 Flash often stays silent for a minute. The app then asks 3.5 Flash, so a storyboard can take a few minutes.
 
 ## Waiting for Micky
 
@@ -79,6 +94,9 @@ The voice (Kokoro) and the video maker (Remotion) need no key.
 
 ## Log
 
+- **26 December 2026:** The first real storyboard failed, because Gemini did not answer within 60 seconds and the connection was cut. Answers are now read piece by piece, and a silent model is skipped. Micky's next try in the app worked.
+- **26 December 2026:** Ideas, storyboards and drawings passed the code review and all tests. The storyboard was clicked through on 25 December at computer and phone size with saved answers. Changes to `gemini.ts` since then were checked by tests, and by Micky's own storyboard except for one small last fix.
+- **25 December 2026:** Micky asked for a simpler start: an empty dashboard, and a New video screen with the topic on the left and three ideas on the right. The database was emptied.
 - **25 December 2026:** Gemini and Trigger.dev keys tested. Gemini 3.5 Flash answered. Gemini 3.8 Flash, the planned model, was overloaded or did not answer, so it must be tried again before step 1 depends on it.
 - **25 December 2026:** Two small sign-in problems from the first manual test fixed: a clearer message for a wrong email, and sign-ups no longer use up password tries. Both fixes passed code review and a second manual test. The limit of 30 sign-ups in 15 minutes was checked only by an automatic test.
 - **25 December 2026:** Micky set the working order: code review, manual test, progress report, then push.

@@ -67,8 +67,9 @@ Every record also has an `_id`. A question mark after a field name means it can 
 | `status` | choice | `idea`, `storyboard`, `creating`, `ready`, `publishing`, `posted`, `needs_attention` |
 | `attention?` | object | `code`, `message`, `since`, and the `jobId` or `postId` that caused it |
 | `targetSeconds` | number | 30, 60 or 90 |
+| `lengthChosen?` | yes or no | Yes when the length was sent with the new video or saved with the chosen idea. The app always does one of these, so the length on screen counts. Otherwise it follows the idea that is saved |
 | `voice` | choice | `af_heart` in V1. The list can grow |
-| `idea` | object | `topic`, `notes?` (up to 10,000 characters), `angle?` (`title`, `hook`, `mainPoint`, `seconds`) |
+| `idea` | object | `topic` (what the person typed: a question, a rough idea or pasted notes, up to 10,000 characters), `angle?` (`title`, `hook`, `mainPoint`, `seconds`) |
 | `currentVersionId?` | Id | The version the screens show |
 | `lastVersionNumber` | number | The next version takes this plus 1 |
 | `copiedFrom?` | Id | The video this was duplicated from |
@@ -89,7 +90,7 @@ A version holds the content (what Micky approves) and the results (what the work
 | `targetSeconds`, `voice`, `accentColour`, `captionsOn` | mixed | The settings used for this version |
 | `scenes` | list | 1 to 12 scenes, described below |
 | `claims` | list | `id`, `sceneId`, `text`, `reason`, and `state` (`open`, `checked`, `removed`) |
-| `estimatedSeconds` | number | From the word count |
+| `estimatedSeconds` | number | From the word count: 2.5 words a second, and at least 3 seconds for each scene |
 | `lockedAt?`, `approvedAt?` | date | Storyboard approved, then video approved |
 | `result?` | object | `videoFile`, `thumbnailFile`, `bytes`, `seconds`, `renderedAt`, `filesRemovedAt?` |
 | `checks?` | object | `length`, `size`, `sound`, `picture`, each passed or not |
@@ -101,11 +102,12 @@ Each entry in `scenes`:
 | --- | --- | --- |
 | `id` | text | Stays the same across versions, so a change can name its scene |
 | `visual` | choice | `title`, `key_points`, `steps`, `comparison`, `chart`, `timeline`, `drawing`, `big_number`, `icon`, `closing` |
-| `heading?` | text | Up to about 12 words |
+| `heading?` | text | At most 45 letters can be typed. The heading of the first scene is the title that the video shows |
 | `narration` | text | What the voice says. `{$100\|one hundred dollars}` shows the first part and speaks the second |
 | `props` | object | The template’s own text and numbers. Each visual has its own Zod definition |
 | `cues` | object | Templates only: a cue name and the spoken phrase that starts it |
-| `parts?`, `moves?` | list | Drawing scenes only: up to 8 parts, and movements tied to phrases |
+| `parts?`, `moves?` | list | Drawing scenes only: up to 8 parts, and movements tied to phrases. When the narration is edited, a movement keeps its place in the sentence |
+| `background?`, `ground?` | choice | Drawing scenes only: the colours behind the drawing |
 | `silentSeconds?` | number | For a scene without narration, up to 3 |
 | `voiceResult?` | object | Added by the worker: `file`, `fingerprint`, `seconds`, `words` (`text`, `start`, `end`) |
 | `start?`, `end?`, `cueTimes?` | number, object | Added by the worker: the scene’s place in the video |
@@ -208,6 +210,7 @@ The most important rules are enforced by the database itself, so a bug in the ap
 | versions | `videoId`, `number` (highest first) | Unique | Version history |
 | messages | `videoId`, `_id` (newest first) | Normal | Chat history |
 | jobs | `videoId` | Unique where `active` is yes | One active job per video |
+| jobs | `videoId`, `_id` (newest first) | Normal | The newest job of a video |
 | jobs | `slot` | Unique where present | One video made at a time |
 | jobs | `state`, `createdAt` | Normal | Next job in line |
 | jobs | `state`, `lastProgressAt` | Normal | Finding stuck jobs |
@@ -345,7 +348,7 @@ Cancelling a running job returns the video to Storyboard, or to Ready if an earl
 | 403 | `wrong_origin` | The request came from another site |
 | 404 | `not_found` | No such record, or it is in the bin |
 | 409 | `email_taken` | This email already has an account |
-| 409 | `save_conflict` | A newer save exists. The answer includes the newest version |
+| 409 | `save_conflict` | A newer save exists. The screen offers to load it, and keeps the unsaved edits in the browser until the person decides |
 | 409 | `version_locked` | The version is approved. Make an editable copy instead |
 | 409 | `job_running` | The video already has an active job |
 | 409 | `wrong_status` | The action does not fit the video’s or post’s status |
@@ -378,9 +381,9 @@ The error column lists only what is special to that endpoint. The general errors
 | Endpoint | Request | Answer | Special errors |
 | --- | --- | --- | --- |
 | `GET /api/videos` | `?status`, `?search`, `?bin=true`, `?cursor` | `200` `items`, `nextCursor`. Videos needing attention come first |  |
-| `POST /api/videos` | `requestId`, `topic?`, `notes?`, `targetSeconds?`, `voice?` | `201` `video` |  |
+| `POST /api/videos` | `requestId`, `topic`, `targetSeconds?`, `voice?` | `201` `video` |  |
 | `GET /api/videos/[id]` | None | `200` `video`, `version`, `job`, `post`: all a screen needs in one call |  |
-| `PATCH /api/videos/[id]` | `title?`, `targetSeconds?`, `voice?`, `idea?` | `200` `video` | `wrong_status` |
+| `PATCH /api/videos/[id]` | `title?`, `targetSeconds?`, `lengthChosen?`, `voice?`, `idea?` | `200` `video` | `wrong_status` |
 | `DELETE /api/videos/[id]` | None | `204`. Moves it to the bin | `too_late` |
 | `POST /api/videos/[id]/restore` | None | `200` `video` |  |
 | `POST /api/videos/[id]/duplicate` | `requestId` | `201` `video`, as a new draft |  |
@@ -392,7 +395,7 @@ The error column lists only what is special to that endpoint. The general errors
 | Endpoint | Request | Answer | Special errors |
 | --- | --- | --- | --- |
 | `GET /api/videos/[id]/messages` | `?place`, `?cursor` | `200` `items`, `nextCursor` |  |
-| `POST /api/videos/[id]/chat` | `text` | `200`, streamed piece by piece, see below | `declined`, `service_limit` |
+| `POST /api/videos/[id]/chat` | `text` | `200` `message` with three angles, and `video`, see below | `declined`, `service_limit`, `service_down`, `wrong_status` |
 | `POST /api/videos/[id]/storyboard` | `angle?` | `202` `job` | `job_running`, `service_limit` |
 
 ### Versions
@@ -455,7 +458,7 @@ A chat change to a storyboard is applied at once as a new version. A change to a
 
 ### Autosave: `PATCH /api/versions/[id]`
 
-The browser sends this at most every 2 seconds. `set` can hold `scenes`, `claims`, `accentColour` and `captionsOn`. A list is always sent whole.
+The browser sends this at most once a second. If the answer gets lost, the same save can be sent again. `set` can hold `scenes`, `claims`, `accentColour` and `captionsOn`. A list is always sent whole.
 
 ```json
 {
@@ -510,14 +513,28 @@ The answer lists problems that would stop “Create video”, so the screen can 
 
 ### Idea chat: `POST /api/videos/[id]/chat`
 
-The answer arrives as a stream of events, so words appear while Gemini writes.
+The person types what the video should be about, and every answer brings three ideas based on it. Until the first answer is saved, `text` is the topic itself and replaces the saved one, so a topic can be changed after a failed or declined try. Later ones are replies, such as “Suggest others”.
 
-| Event | What it carries |
-| --- | --- |
-| `text` | The next few words |
-| `angles` | Three angles, each with `title`, `hook`, `mainPoint` and `seconds` |
-| `done` | The saved message’s id |
-| `error` | The usual error shape. Words already shown stay on screen |
+```json
+{
+  "message": {
+    "id": "6b2c11d09a1d4c0012ab34ef",
+    "role": "assistant",
+    "text": "Good question. Here are three ways to explain it.",
+    "angles": [
+      {
+        "title": "How does GPS know where you are?",
+        "hook": "Your phone finds you by listening to space.",
+        "mainPoint": "Signals from several satellites give one position",
+        "seconds": 60
+      }
+    ]
+  },
+  "video": { "id": "6b2c0e6f9a1d4c0012ab34cd", "title": "How does GPS work?" }
+}
+```
+
+The real answer has three angles and the whole video. It arrives in one piece, because the ideas are only useful when all three are complete. The question and the answer are saved together, so a failed try leaves nothing in the chat. The chosen idea is saved with `PATCH /api/videos/[id]`.
 
 ### A change request: `POST /api/versions/[id]/changes`
 
@@ -573,6 +590,9 @@ This document is the more exact one, so it wins where the two differ.
 - **Email and password.** On 25 December 2026 Micky chose these in place of Google sign-in. `signInTries` and three error codes were added for them.
 - **Open sign-up.** Any email can create an account. Micky removed the list of allowed emails on 25 December 2026, because the app stays private.
 - **Switched-off accounts.** `disabledAt` was added on 25 December 2026, because Micky asked for protection against disabled accounts. There is no screen for it in V1. `npm run account` switches an account off or on, and resets a forgotten password.
+- **Ideas from the topic.** On 25 December 2026 Micky asked that “Give me ideas” returns three ideas based on what the person typed. The answer is no longer streamed, and `notes` became part of `topic`.
+- **Storyboards, first part.** Built on 25 December 2026. Until the worker exists, the app itself runs the `write_storyboard` job, and a job that has been quiet for 2 minutes counts as failed. Until the video step exists, `create-video` only checks and locks the storyboard, answers `200` with the `version`, and the button says “Approve”. The video keeps the status `storyboard`. Chat changes, adding an empty scene and going back to an older version are not built yet. `props`, `cues`, `marks`, `accentColour` and `captionsOn` are saved once something uses them.
+- **Length of a storyboard.** Gemini is asked for the right number of words. If the result still misses by more than 10%, the screen says so. The app does not ask Gemini again for that, because the free plan allows few requests.
 - **Added endpoints.** Account settings, message history, version list, editable copy, service check, freeing storage and resolving an unclear post.
 
 ## Open points

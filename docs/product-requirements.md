@@ -50,9 +50,9 @@ There are three steps: give an idea, approve the storyboard and approve the vide
 ### Main flow, step by step
 
 1. The user signs in and presses “New video”.
-2. The user types a topic, pastes notes or asks for ideas, then picks a length and voice or keeps the defaults.
-3. AI suggests three angles. The user picks one, asks for others or skips this step.
-4. AI writes the storyboard. The user reads it, changes it by chat or by typing, and checks any flagged claims.
+2. The app asks what the video should be about. The user types a question, a topic, a rough idea or notes, then presses “Give me ideas”.
+3. AI suggests three ideas based on that text. The user can choose the length, and either picks an idea or asks for others.
+4. A click on an idea starts the storyboard, which AI writes. The user reads it, changes it by chat or by typing, and checks any flagged claims.
 5. The user presses “Create video”. This approves the storyboard and locks that version.
 6. The video is created in the background, and progress is shown scene by scene.
 7. The user watches the video and asks for changes if needed. Only the affected parts are rebuilt.
@@ -83,7 +83,7 @@ Each video has one status at a time. A retry continues from the step that failed
 | --- | --- | --- |
 | Sign in | Email and password, and a form for a new account | Log in |
 | Dashboard | All videos with thumbnail, title, length, status and last change. Search and status filter | New video |
-| Idea | Chat, suggested angles, length and voice | Create storyboard |
+| Idea | Topic and length on the left, three ideas on the right | Click an idea |
 | Storyboard | Scene cards, total length, flagged claims and a chat box | Create video |
 | Creating | Progress for each scene. The page can be closed | None. Cancel is available |
 | Review | Video player, scene list, chat box and earlier versions | Approve |
@@ -128,8 +128,8 @@ Numbers such as scene counts, waiting times and retry counts are proposed starti
 
 **What it does**
 
-- Starts from a topic, pasted notes of up to 10,000 characters, or “Give me ideas”.
-- Suggests three angles. Each has a title, a one-line hook, the main point and a suitable length.
+- Asks what the video should be about, and starts from a question, a topic, a rough idea or pasted notes of up to 10,000 characters.
+- “Give me ideas” suggests three ideas (angles) based on that text. Each has a title, a one-line hook, the main point and a suitable length.
 - Asks at most one question at a time, and only when the topic is unclear.
 - Remembers past video topics so that it does not suggest the same idea again.
 - Uses the notes as the main source when notes are given.
@@ -148,7 +148,7 @@ Numbers such as scene counts, waiting times and retry counts are proposed starti
 | Medical, legal or financial topic | Claims are flagged for checking, and general wording is preferred to personal advice |
 | AI service declines the topic | The user sees that the service declined it and can rephrase |
 
-**Done when** a rough topic becomes a clear idea in one short chat, or the chat can be skipped.
+**Done when** a rough topic becomes a clear idea with one text and one click.
 
 ### 3. Combined script and storyboard
 
@@ -171,7 +171,7 @@ Numbers such as scene counts, waiting times and retry counts are proposed starti
 
 | Situation | What happens |
 | --- | --- |
-| Storyboard is more than 10% too long or short | AI adjusts it once by itself. If it still misses, the user sees the difference and can fix it or continue |
+| Storyboard is more than 10% too long or short | The user sees the difference and can fix it or continue. AI does not try again by itself, to save free requests |
 | Edits push the video over 99 seconds | “Create video” is disabled until it is shortened. AI offers to shorten it |
 | Flagged claims are still unchecked | A reminder lists them. The user can go back or continue knowingly |
 | Scene with no narration | It is allowed for up to 3 seconds. Otherwise the user is asked to add words or remove it |

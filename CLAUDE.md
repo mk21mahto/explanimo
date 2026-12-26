@@ -17,5 +17,6 @@
 
 - **Commit messages.** The first line says what was done, in plain words. The lines below list the main changes. One commit covers one piece of work.
 - **Progress report.** Update [PROGRESS.md](PROGRESS.md) for every change, after review and testing and before the commit.
+- **Gemini requests.** The free plan allows few requests a day, and failed ones seem to count too. Build and test with saved or made-up answers. Use real requests only for one short final check, at most 5 for each feature. If a model is overloaded, try it once more, then use the next model or stop.
 - **Public repository.** Never commit keys, email addresses, or other personal details. Keys belong only in `.env.local`, which git ignores.
 - **Design.** Follow the documents in [docs](docs/README.md). If the code has to differ from them, update the document too.

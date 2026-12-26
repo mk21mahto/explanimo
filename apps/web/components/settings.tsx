@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { instagramName } from "@/lib/sample-data";
+import { dropDraft } from "@/lib/draft";
 import { useStudio } from "@/lib/studio";
 import { Bar, Button, LengthPicker, PlayVoice } from "./ui";
 
@@ -34,8 +35,10 @@ export function Settings({ show, email }: { show?: string | string[]; email: str
   async function signOut() {
     const answer = await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     // 401 means the session had already ended.
-    if (answer?.ok || answer?.status === 401) window.location.assign("/login");
-    else studio.notify("You are still signed in. Please try signing out again.");
+    if (answer?.ok || answer?.status === 401) {
+      dropDraft();
+      window.location.assign("/login");
+    } else studio.notify("You are still signed in. Please try signing out again.");
   }
 
   return (

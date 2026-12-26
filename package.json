@@ -11,9 +11,12 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "check:keys": "node --env-file-if-exists=.env.local scripts/check-keys.mts",
-    "account": "node --env-file-if-exists=.env.local scripts/account.mts"
+    "account": "node --env-file-if-exists=.env.local scripts/account.mts",
+    "drawing-test": "node --env-file-if-exists=.env.local scripts/drawing-test.mts"
   },
   "devDependencies": {
+    "@remotion/bundler": "4.0.551",
+    "@remotion/renderer": "4.0.551",
     "@types/node": "^24.0.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"

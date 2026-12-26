@@ -1,5 +1,7 @@
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import type { Defaults, Pronunciation } from "./account-rules.ts";
+import type { JobState, VersionContent } from "./version-rules.ts";
+import type { Angle, Idea, VideoStatus } from "./video-rules.ts";
 
 export type AccountRecord = {
   /** In lower case. */
@@ -29,12 +31,77 @@ export type SessionRecord = {
 /** Counts recent tries, to stop password guessing. The id and `about` are hashes, never an email or address. */
 export type SignInTryRecord = { _id: string; about: string; count: number; expiresAt: Date };
 
+export type VideoRecord = {
+  accountId: ObjectId;
+  /** Sent by the browser, so that a double click makes one video. */
+  requestId: string;
+  title: string;
+  status: VideoStatus;
+  targetSeconds: Defaults["targetSeconds"];
+  /** The person set the length, so another idea does not change it. */
+  lengthChosen?: boolean;
+  voice: Defaults["voice"];
+  idea: Idea;
+  /** The version the screens show. */
+  currentVersionId?: ObjectId;
+  lastVersionNumber: number;
+  createdAt: Date;
+  updatedAt: Date;
+  /** In the bin since this date. */
+  deletedAt?: Date;
+};
+
+export type MessageRecord = {
+  videoId: ObjectId;
+  place: "idea";
+  role: "user" | "assistant";
+  text: string;
+  angles?: Angle[];
+  createdAt: Date;
+};
+
+export type VersionRecord = VersionContent & {
+  videoId: ObjectId;
+  number: number;
+  /** The version it was made from. */
+  basedOn?: ObjectId;
+  source: "storyboard" | "edit";
+  /** A locked version is approved and never changes. */
+  state: "draft" | "locked";
+  /** Goes up with each autosave, so that an older tab cannot overwrite a newer one. */
+  saveNumber: number;
+  targetSeconds: Defaults["targetSeconds"];
+  voice: Defaults["voice"];
+  estimatedSeconds: number;
+  lockedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type JobRecord = {
+  videoId: ObjectId;
+  /** The version this job made. */
+  versionId?: ObjectId;
+  kind: "write_storyboard";
+  state: JobState;
+  /** True while queued or running. */
+  active: boolean;
+  lastProgressAt: Date;
+  error?: { code: "declined" | "service_limit" | "service_down" | "internal"; resetsAt?: string };
+  createdAt: Date;
+  finishedAt?: Date;
+};
+
 export type Database = {
   client: MongoClient;
   db: Db;
   accounts: Collection<AccountRecord>;
   sessions: Collection<SessionRecord>;
   signInTries: Collection<SignInTryRecord>;
+  videos: Collection<VideoRecord>;
+  messages: Collection<MessageRecord>;
+  versions: Collection<VersionRecord>;
+  jobs: Collection<JobRecord>;
 };
 
 async function connect(): Promise<Database> {
@@ -48,6 +115,10 @@ async function connect(): Promise<Database> {
     const accounts = db.collection<AccountRecord>("accounts");
     const sessions = db.collection<SessionRecord>("sessions");
     const signInTries = db.collection<SignInTryRecord>("signInTries");
+    const videos = db.collection<VideoRecord>("videos");
+    const messages = db.collection<MessageRecord>("messages");
+    const versions = db.collection<VersionRecord>("versions");
+    const jobs = db.collection<JobRecord>("jobs");
     // Creating an index that already exists does nothing.
     await Promise.all([
       accounts.createIndex({ email: 1 }, { unique: true }),
@@ -55,8 +126,14 @@ async function connect(): Promise<Database> {
       sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       sessions.createIndex({ accountId: 1 }),
       signInTries.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+      videos.createIndex({ accountId: 1, updatedAt: -1 }),
+      videos.createIndex({ accountId: 1, requestId: 1 }, { unique: true }),
+      messages.createIndex({ videoId: 1, _id: -1 }),
+      versions.createIndex({ videoId: 1, number: -1 }, { unique: true }),
+      jobs.createIndex({ videoId: 1 }, { unique: true, partialFilterExpression: { active: true } }),
+      jobs.createIndex({ videoId: 1, _id: -1 }),
     ]);
-    return { client, db, accounts, sessions, signInTries };
+    return { client, db, accounts, sessions, signInTries, videos, messages, versions, jobs };
   } catch (error) {
     await client.close();
     throw error;

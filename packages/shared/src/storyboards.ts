@@ -1,0 +1,168 @@
+import { isDeepStrictEqual } from "node:util";
+import { MongoServerError, ObjectId, type WithId } from "mongodb";
+import { database, type JobRecord, type VersionRecord, type VideoRecord } from "./database.ts";
+import { estimatedSeconds, type Version, type VersionChange, type VersionContent } from "./version-rules.ts";
+import { findVideo } from "./videos.ts";
+
+/** A running job reports often. One that has been quiet for this long died with its server. */
+const quietFor = 2 * 60_000;
+export const reportEvery = 30_000;
+
+async function endQuietJobs(videoId: ObjectId) {
+  const { jobs } = await database();
+  await jobs.updateMany(
+    { videoId, active: true, lastProgressAt: { $lt: new Date(Date.now() - quietFor) } },
+    { $set: { state: "failed", active: false, error: { code: "internal" }, finishedAt: new Date() } },
+  );
+}
+
+/** Starts the job that writes a storyboard. The database allows only one active job for each video. */
+export async function startStoryboard(video: WithId<VideoRecord>) {
+  const { jobs, videos } = await database();
+  await endQuietJobs(video._id);
+  const now = new Date();
+  const job: JobRecord = { videoId: video._id, kind: "write_storyboard", state: "running", active: true, lastProgressAt: now, createdAt: now };
+  let _id: ObjectId;
+  try {
+    ({ insertedId: _id } = await jobs.insertOne(job));
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) return { problem: "job_running" as const };
+    throw error;
+  }
+  // Another job may have finished just before this one was added.
+  const fresh = await videos.findOne({ _id: video._id, status: "idea", deletedAt: { $exists: false } });
+  if (fresh) return { job: { ...job, _id }, video: fresh };
+  await jobs.deleteOne({ _id });
+  return { problem: "wrong_status" as const };
+}
+
+/** Says that a job is still being worked on. The answer is false when it has already ended, for example because it was quiet for too long. */
+export async function reportJob(_id: ObjectId) {
+  const { jobs } = await database();
+  const { matchedCount } = await jobs.updateOne({ _id, active: true }, { $set: { lastProgressAt: new Date() } });
+  return matchedCount > 0;
+}
+
+export async function failJob(_id: ObjectId, error: JobRecord["error"]) {
+  const { jobs } = await database();
+  await jobs.updateOne({ _id, active: true }, { $set: { state: "failed", active: false, error, finishedAt: new Date() } });
+}
+
+/** Saves the first draft, ends the job and moves the video on. Either all three happen or none do. */
+export async function finishStoryboard(job: WithId<JobRecord>, content: VersionContent) {
+  const { client, jobs, versions, videos } = await database();
+  await client.withSession((session) => session.withTransaction(async () => {
+    const now = new Date(), _id = new ObjectId();
+    const ended = await jobs.updateOne(
+      { _id: job._id, active: true },
+      { $set: { state: "done", active: false, versionId: _id, finishedAt: now } }, { session });
+    if (!ended.matchedCount) throw new Error("This job had already ended");
+    const video = await videos.findOneAndUpdate(
+      { _id: job.videoId, status: "idea" },
+      { $set: { status: "storyboard", currentVersionId: _id, updatedAt: now }, $inc: { lastVersionNumber: 1 } },
+      { session, returnDocument: "after" });
+    if (!video) throw new Error("This video is no longer an idea");
+    await versions.insertOne({
+      _id, videoId: video._id, number: video.lastVersionNumber, source: "storyboard", state: "draft", saveNumber: 0,
+      targetSeconds: video.targetSeconds, voice: video.voice, ...content, estimatedSeconds: estimatedSeconds(content.scenes),
+      createdAt: now, updatedAt: now,
+    }, { session });
+  }));
+}
+
+/** The newest job of a video. */
+export async function latestJob(videoId: ObjectId) {
+  await endQuietJobs(videoId);
+  const { jobs } = await database();
+  return (await jobs.find({ videoId }).sort({ _id: -1 }).limit(1).next()) ?? undefined;
+}
+
+/** One record that belongs to a video of this account. */
+async function owned<T extends { videoId: ObjectId }>(accountId: ObjectId, id: string, find: (_id: ObjectId) => Promise<WithId<T> | null>) {
+  if (!/^[0-9a-f]{24}$/.test(id)) return undefined;
+  const record = await find(new ObjectId(id));
+  const video = record && (await findVideo(accountId, record.videoId.toHexString()));
+  return video ? { record, video } : undefined;
+}
+
+export async function findJob(accountId: ObjectId, id: string) {
+  const { jobs } = await database();
+  const found = await owned<JobRecord>(accountId, id, (_id) => jobs.findOne({ _id }));
+  if (!found?.record.active) return found?.record;
+  await endQuietJobs(found.record.videoId);
+  return (await jobs.findOne({ _id: found.record._id })) ?? undefined;
+}
+
+export async function findVersion(accountId: ObjectId, id: string) {
+  const { versions } = await database();
+  const found = await owned<VersionRecord>(accountId, id, (_id) => versions.findOne({ _id }));
+  return found && { version: found.record, video: found.video };
+}
+
+/** The version that the screens show. */
+export async function currentVersion({ currentVersionId }: VideoRecord) {
+  const { versions } = await database();
+  return (currentVersionId && (await versions.findOne({ _id: currentVersionId }))) || undefined;
+}
+
+/** Autosave. It gives `undefined` if somebody else saved in between, and then nothing is overwritten. */
+export async function saveVersion(version: WithId<VersionRecord>, { saveNumber, set }: VersionChange) {
+  const { versions, videos } = await database();
+  const now = new Date();
+  const saved = await versions.findOneAndUpdate(
+    { _id: version._id, state: "draft", saveNumber },
+    { $set: { ...set, ...(set.scenes && { estimatedSeconds: estimatedSeconds(set.scenes) }), updatedAt: now }, $inc: { saveNumber: 1 } },
+    { returnDocument: "after" },
+  );
+  if (saved) {
+    await videos.updateOne({ _id: version.videoId }, { $set: { updatedAt: now } });
+    return saved;
+  }
+  // The answer to the last save may have been lost on its way. The same save sent again is no conflict.
+  const newest = await versions.findOne({ _id: version._id });
+  const same = newest?.saveNumber === saveNumber + 1 && Object.entries(set).every(([name, value]) => isDeepStrictEqual(newest[name as keyof typeof set], value));
+  return same ? newest : undefined;
+}
+
+/** Approves a storyboard. Its content cannot change any more. */
+export async function lockVersion(version: WithId<VersionRecord>, saveNumber: number) {
+  const { versions } = await database();
+  const now = new Date();
+  return (await versions.findOneAndUpdate(
+    { _id: version._id, state: "draft", saveNumber },
+    { $set: { state: "locked", lockedAt: now, updatedAt: now } },
+    { returnDocument: "after" },
+  )) ?? undefined;
+}
+
+/** Makes an editable copy of an approved storyboard. Pressed twice, it gives the first copy again. */
+export async function copyVersion({ _id: basedOn, ...version }: WithId<VersionRecord>) {
+  const { client, versions, videos } = await database();
+  await client.withSession((session) => session.withTransaction(async () => {
+    const now = new Date(), _id = new ObjectId();
+    const video = await videos.findOneAndUpdate(
+      { _id: version.videoId, status: "storyboard", currentVersionId: basedOn },
+      { $set: { currentVersionId: _id, updatedAt: now }, $inc: { lastVersionNumber: 1 } },
+      { session, returnDocument: "after" });
+    if (!video) return;
+    const { lockedAt: _, ...content } = version;
+    await versions.insertOne(
+      { ...content, _id, basedOn, number: video.lastVersionNumber, source: "edit", state: "draft", saveNumber: 0, createdAt: now, updatedAt: now },
+      { session });
+  }));
+  const video = await videos.findOne({ _id: version.videoId });
+  return video ? currentVersion(video) : undefined;
+}
+
+/** Which of these videos have an approved storyboard. The video step replaces this with the status "creating". */
+export async function approvedVideos(list: WithId<VideoRecord>[]) {
+  const ids = list.flatMap(({ currentVersionId }) => currentVersionId ?? []);
+  if (!ids.length) return [];
+  const { versions } = await database();
+  const locked = await versions.find({ _id: { $in: ids }, state: "locked" }, { projection: { videoId: 1 } }).toArray();
+  return locked.map(({ videoId }) => videoId.toHexString());
+}
+
+export function toVersion({ _id, number, state, saveNumber, targetSeconds, scenes, claims }: WithId<VersionRecord>): Version {
+  return { id: _id.toHexString(), number, state, saveNumber, targetSeconds, scenes, claims };
+}

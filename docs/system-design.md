@@ -40,7 +40,7 @@ The picture was drawn before 25 December 2026, when Micky replaced Google sign-i
 | 2 | Backend API to worker | Trigger.dev SDK | Only the job number. The worker reads the rest from the database |
 | 3 | Backend API to MongoDB | MongoDB driver, encrypted | Everything the screens show and save |
 | 4 | Browser to Vercel Blob | HTTPS links that expire after 1 hour | Video, sound and thumbnails for playing and downloading |
-| 5 | Backend API to Google | Google Gen AI SDK for Gemini | The idea chat, streamed as it is written |
+| 5 | Backend API to Google | Google Gen AI SDK for Gemini | The idea chat, answered with three ideas at once |
 | 6 | Worker to MongoDB and Vercel Blob | MongoDB driver, and the Vercel Blob SDK for files | Job progress, timings and finished files |
 | 7 | Worker to outside services | HTTPS | Storyboard requests and posts |
 | 8 | Instagram to Vercel Blob | An HTTPS link that lasts a few hours | Instagram downloads the video file by itself |
@@ -104,8 +104,8 @@ Every screen works on phones, tablets and computers. Below a width of 1024 pixel
 | Address | Screen | Main parts |
 | --- | --- | --- |
 | `/login` | Sign in | Email and password, and “Create an account” |
-| `/` | Dashboard | Video cards, search, status filter, “New video” |
-| `/videos/[id]/idea` | Idea | Chat, three angle cards, length and voice |
+| `/` | Dashboard | “New video”. Once an idea was picked: video cards, search and status filter |
+| `/videos/[id]/idea` | Idea | Left: “What should we make a video about?”, length, “Give me ideas”. Right: three ideas. A click on one starts the storyboard |
 | `/videos/[id]/storyboard` | Storyboard | Scene cards with a live preview, claims list, chat |
 | `/videos/[id]/creating` | Creating | Progress for each scene, cancel |
 | `/videos/[id]/review` | Review | Video player, scene list, chat, earlier versions |
@@ -129,7 +129,7 @@ This is an overview. The [API and database design](api-and-database-design.md) h
 | `GET /api/videos`, `POST /api/videos` | Lists videos, creates a new one |
 | `GET /api/videos/[id]`, `DELETE /api/videos/[id]` | Opens a video, moves it to the bin |
 | `POST /api/videos/[id]/restore`, `/duplicate` | Restores from the bin, copies as a new draft |
-| `POST /api/videos/[id]/chat` | Idea chat, streamed from Gemini |
+| `POST /api/videos/[id]/chat` | Idea chat. Gemini answers with three ideas |
 | `POST /api/videos/[id]/storyboard` | Starts the job that writes the storyboard |
 | `PATCH /api/versions/[id]` | Autosave. Refused if a newer save exists or the version is locked |
 | `POST /api/versions/[id]/create-video` | Locks the version and starts the video job |
@@ -148,7 +148,7 @@ Each job below is one Trigger.dev task. The `make-video` task runs the others in
 
 | Task | Started by | Machine | What it does |
 | --- | --- | --- | --- |
-| `write-storyboard` | API | Small 1x | Gemini writes, the worker checks, a draft is saved |
+| `write-storyboard` | API | Small 1x | Gemini writes, the worker checks, a draft is saved. Runs inside the app until the worker is built |
 | `apply-change` | API | Small 1x | Turns a chat request into edits for the named scenes |
 | `make-video` | API | Small 1x | Runs the steps below and records progress |
 | `make-voice` | `make-video` | Medium 1x | Kokoro makes sound and word timings per scene |
@@ -176,9 +176,9 @@ The second sample showed why. “Why is the sky blue?” needed five new scene t
 
 The drawing scene has three pieces:
 
-- **A parts library.** About 25 parts in the approved clean look, such as person, sun, container, wave, particles, arrow, icon and label. The sample drawings supply the first ones.
-- **A short list of movements.** Appear, move, draw, grow, split, scatter, fill and highlight, each tied to a spoken phrase.
-- **Automatic checks.** Parts must stay inside the safe area, labels must not overlap, and a scene holds at most 8 parts. A drawing that fails 3 times falls back to a fixed template.
+- **A parts library.** 29 parts in the approved clean look, such as person, head, sun, jar, stairs, particles, arrow, icon and label. A drawing is a square of 12 by 12 units, and AI says where each part goes.
+- **A short list of movements.** Appear, move, draw, grow, split, scatter, fill, empty, highlight and fade, each tied to a spoken phrase.
+- **Automatic checks.** Parts must stay inside the safe area, labels must not overlap, and a scene holds at most 8 parts. The drawing must also fill enough of the square. Small mistakes, such as a covered label, are repaired without asking the AI again. A drawing that fails 3 times falls back to a fixed template.
 
 This is untested, so it is the first thing to build. Gemini will write drawing scenes for three unrelated topics, and Micky judges them before the app is built around the idea. They will probably look simpler than the hand-made sky scenes. Drawings that work well are kept as examples for Gemini to follow.
 

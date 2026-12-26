@@ -1,93 +1,128 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { headphones } from "@/lib/sample-data";
-import { useStudio, useVideo } from "@/lib/studio";
-import { ChatBox } from "./chat-box";
-import { Button, Dot, LengthPicker, PlayVoice } from "./ui";
+import { useEffect, useRef, useState } from "react";
+import type { Angle, Message, Video } from "@explanimo/shared/video-rules";
+import { dropDraft, keepDraft, readDraft } from "@/lib/draft";
+import { Problem, send } from "@/lib/send";
+import { newId } from "@/lib/video";
+import { Button, LengthPicker } from "./ui";
 import { VideoHeader } from "./video-header";
 
-export function Idea({ id, show, topic }: { id: string; show?: string | string[]; topic?: string }) {
+type Props = {
+  accountId: string;
+  /** A video that was started earlier, and its ideas. */
+  saved?: { video: Video; messages: Message[] };
+  defaultSeconds: Video["targetSeconds"];
+  maxText: number;
+};
+
+/** The first step of a video: the topic on the left, three ideas on the right. A click on an idea starts the storyboard. */
+export function Idea({ accountId, saved, defaultSeconds, maxText }: Props) {
   const router = useRouter();
-  const { update } = useStudio();
-  const video = useVideo(id);
-  const isNew = id === "new";
+  const [video, setVideo] = useState(saved?.video);
+  const [topic, setTopic] = useState(saved?.video.idea.topic ?? "");
+  const [angles, setAngles] = useState<Angle[]>(() => saved?.messages.findLast((message) => message.angles)?.angles ?? []);
+  const [seconds, setSeconds] = useState(saved?.video.targetSeconds ?? defaultSeconds);
+  /** "ideas" while Gemini is thinking, or the number of the idea that was clicked. */
+  const [busy, setBusy] = useState<"ideas" | number>();
+  const [problem, setProblem] = useState("");
+  const request = useRef({ id: "", text: "" });
 
-  const [draft, setDraft] = useState("");
-  const [asked, setAsked] = useState(topic ?? (!isNew || show === "angles" ? video.topic : ""));
-  const [replies, setReplies] = useState<string[]>([]);
-  const [picked, setPicked] = useState(0);
-  const [length, setLength] = useState(60);
-  // Without AI, every new topic gets the same sample answer. The screen says so.
-  const otherTopic = isNew && asked !== headphones.topic;
+  const text = topic.trim();
+  const tooLong = text.length > maxText;
+  const again = angles.length > 0 && text === video?.idea.topic;
 
-  function createStoryboard() {
-    const target = isNew ? headphones.id : video.id;
-    update(target, { status: "storyboard", title: video.angles[picked]?.title ?? video.title, when: "just now" });
-    router.push(`/videos/${target}/storyboard`);
+  // Brings back a text that could not be sent because the login had ended.
+  useEffect(() => {
+    const kept = readDraft(accountId, window.location.pathname);
+    if (kept) setTopic(kept);
+  }, [accountId]);
+
+  async function run(kind: "ideas" | number, work: () => Promise<void>) {
+    if (busy !== undefined) return;
+    setBusy(kind);
+    setProblem("");
+    try {
+      await work();
+    } catch (error) {
+      if (error instanceof Problem && error.signedOut) keepDraft(accountId, window.location.pathname, text);
+      setProblem(error instanceof Problem ? error.message : "Something went wrong. Please try again.");
+      setBusy(undefined);
+    }
   }
+
+  const ask = () => run("ideas", async () => {
+    let current = video;
+    // Another topic after the first ideas is another video. The one without a chosen idea never shows on the dashboard.
+    if (!current || (angles.length > 0 && !again)) {
+      // The same text keeps its request id, so trying again never makes a second video.
+      if (request.current.text !== text) request.current = { id: newId() + newId(), text };
+      current = (await send("POST", "/api/videos", { requestId: request.current.id, topic: text, targetSeconds: seconds })).video as Video;
+      setVideo(current);
+      setAngles([]);
+      // From now on a reload opens this video.
+      window.history.replaceState(null, "", `/videos/${current.id}/idea`);
+    }
+    const answer = await send("POST", `/api/videos/${current.id}/chat`, { text: again ? "Suggest others" : text });
+    setVideo(answer.video);
+    setAngles(answer.message.angles);
+    dropDraft();
+    setBusy(undefined);
+  });
+
+  const choose = (angle: Angle, index: number) => run(index, async () => {
+    const path = `/api/videos/${video!.id}`;
+    try {
+      await send("PATCH", path, { title: angle.title, targetSeconds: seconds, lengthChosen: true, idea: { angle } });
+      await send("POST", `${path}/storyboard`, {});
+    } catch (error) {
+      // Another tab was faster. The next page shows that storyboard.
+      if (!(error instanceof Problem && (error.code === "job_running" || error.code === "wrong_status"))) throw error;
+    }
+    router.push(`/videos/${video!.id}/storyboard`);
+  });
 
   return (
     <>
-      <VideoHeader video={isNew ? headphones : video} title={isNew ? "New video" : undefined} step="Idea" />
-      <div className="mt-6 flex flex-1 flex-col gap-8 lg:mt-10 lg:flex-row lg:gap-10">
-        <div className="flex min-w-0 flex-1 flex-col">
-          {asked ? (
-            <>
-              <p className="ml-auto max-w-[85%] lg:max-w-[75%] rounded-lg bg-field px-5 py-3.5 text-[13px]">{asked}</p>
-              <p className="my-6 text-[13px]">
-                {otherTopic && "This is sample data, so the answer is about noise-cancelling headphones. "}
-                Here are three ways to explain it. Pick one, or tell me what to change.
-              </p>
-              <div role="radiogroup" aria-label="Ways to explain it" className="flex flex-col gap-3.5">
-                {video.angles.map((angle, i) => (
-                  <label key={angle.title}
-                    className={`flex cursor-pointer gap-x-2.5 rounded-lg border px-4 max-sm:flex-wrap lg:px-5 py-3.5 text-[13px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${i === picked ? "border-brand bg-field/60" : "border-line hover:bg-field/60"}`}>
-                    <input type="radio" name="angle" checked={i === picked} onChange={() => setPicked(i)} className="sr-only" />
-                    <span className="flex h-6 items-center"><Dot on={i === picked} /></span>
-                    <span className="flex-1">
-                      <span className="block font-display text-[15px] font-medium leading-6">{angle.title}</span>
-                      <span className="mt-0.5 block">{angle.hook}</span>
-                      <span className="mt-1 block text-muted">{angle.point}</span>
-                    </span>
-                    <span className="leading-6 text-muted max-sm:w-full max-sm:pl-4">{angle.seconds} seconds</span>
-                  </label>
-                ))}
-              </div>
-              {replies.map((reply, i) => (
-                <div key={i} className="mt-6 flex flex-col gap-3 text-[13px]">
-                  <p className="ml-auto max-w-[85%] lg:max-w-[75%] rounded-lg bg-field px-5 py-3.5">{reply}</p>
-                  <p>AI answers come with the storyboard step. Until then, these three ideas stay the same.</p>
-                </div>
-              ))}
-              <div className="mb-8 mt-6">
-                <Button look="link" className="!text-muted" onClick={() => setReplies([...replies, "Suggest others"])}>Suggest others</Button>
-              </div>
-              <div className="mt-auto">
-                <ChatBox placeholder="Reply to Explanimo" onSend={(text) => setReplies([...replies, text])} />
-              </div>
-            </>
+      <VideoHeader title="New video" step="Idea" />
+      <div className="mt-6 grid flex-1 gap-8 lg:mt-10 lg:grid-cols-2 lg:gap-0">
+        <form className="flex flex-col lg:pr-10" onSubmit={(event) => { event.preventDefault(); if (text && !tooLong) void ask(); }}>
+          <label htmlFor="topic" className="font-display text-[22px] font-medium leading-tight tracking-tight">What should we make a video about?</label>
+          <textarea id="topic" value={topic} onChange={(event) => setTopic(event.target.value)} readOnly={busy !== undefined}
+            placeholder="For example: How does GPS know where I am?"
+            className="mt-5 min-h-40 resize-none rounded-lg border border-line bg-field p-5 text-sm outline-none placeholder:text-muted focus:border-brand lg:min-h-56" />
+          {tooLong && <p className="mt-2 text-[13px] font-medium text-brand">Your text is too long. At most {maxText.toLocaleString("en-US")} characters fit.</p>}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+            <LengthPicker value={seconds} onChange={(value) => setSeconds(value as Video["targetSeconds"])} unit="s" />
+            <Button type="submit" className="max-sm:w-full" disabled={!text || tooLong || busy !== undefined}>
+              {busy === "ideas" ? "One moment" : again ? "Give me other ideas" : "Give me ideas"}
+            </Button>
+          </div>
+          {problem && <p role="alert" className="mt-4 text-[13px] font-medium text-brand">{problem}</p>}
+        </form>
+
+        <section aria-label="Three ideas" aria-live="polite" className="flex flex-col border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+          {busy === "ideas" ? (
+            <p className="m-auto animate-pulse text-muted">Thinking of three ideas</p>
+          ) : angles.length === 0 ? (
+            <p className="m-auto text-muted">Your three ideas appear here.</p>
           ) : (
             <>
-              <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} aria-label="Your idea"
-                placeholder="Type a topic, paste notes or ask for ideas"
-                className="min-h-56 flex-1 lg:min-h-80 resize-none rounded-lg border border-line bg-field p-5 text-[13px] outline-none placeholder:text-muted focus:border-brand" />
-              <div className="mt-5 flex items-center justify-between text-[13px] text-muted">
-                {draft.length.toLocaleString("en-US")} / 10,000
-                <Button look="plain" small onClick={() => setAsked(draft.trim() || headphones.topic)}>Give me ideas</Button>
+              <h2 className="text-[22px] leading-tight">Pick an idea</h2>
+              <div className="mt-5 flex flex-col gap-3.5">
+                {angles.map((angle, i) => (
+                  <button key={i} type="button" disabled={busy !== undefined} onClick={() => choose(angle, i)}
+                    className={`break-words rounded-lg border px-5 py-4 text-left ${busy === i ? "border-brand bg-field" : "border-line hover:border-brand hover:bg-field/60 disabled:opacity-50"}`}>
+                    <span className="block font-display text-base font-medium">{angle.title}</span>
+                    <span className="mt-1 block text-[13px]">{angle.hook}</span>
+                    <span className="mt-1 block text-[13px] text-muted">{busy === i ? "Starting your storyboard" : angle.mainPoint}</span>
+                  </button>
+                ))}
               </div>
             </>
           )}
-        </div>
-        <aside className="flex shrink-0 flex-col border-t border-line pt-6 lg:w-[248px] lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0 text-[13px]">
-          <h2 className="mb-2 font-sans tracking-normal">Length</h2>
-          <LengthPicker value={length} onChange={setLength} unit="s" />
-          <hr className="my-5 border-line" />
-          <h2 className="mb-2 font-sans tracking-normal">Voice</h2>
-          <div className="flex items-center justify-between rounded-lg border border-line py-1.5 pl-3.5 pr-1.5 lg:pr-3.5">Heart <PlayVoice /></div>
-          <Button className="mt-8 w-full lg:mt-auto" onClick={createStoryboard}>Create storyboard</Button>
-        </aside>
+        </section>
       </div>
     </>
   );
